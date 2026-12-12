@@ -1,4 +1,25 @@
-# Save this file in its own folder and run: docker compose up -d
+# HES QA Automation Interview Challenge
+#
+# Start Docker Desktop. The first build needs internet access.
+# Save this file as docker-compose.yml in its own folder, open a terminal
+# there and run: docker compose up -d
+# Allow a few minutes for the first build. Check status with: docker compose ps
+#
+# Web app     http://localhost:3000
+# Swagger UI  http://localhost:5051
+# pgAdmin     http://localhost:5050  (admin@admin.com / admin)
+# PostgreSQL  Database census_app, port 5432, username postgres, password postgres.
+#             Use host postgres in pgAdmin or localhost in a desktop client.
+#
+# Use fictional data only. Register, sign in, create a household and add SELF.
+# Build a test framework in your preferred language. Automate adding another
+# person through the UI and verify the same data through the API and database.
+# Bonus: automate updating and deleting a person.
+#
+# Stop and keep data: docker compose down
+# WARNING: docker compose down -v permanently deletes this project's database
+# and saved pgAdmin settings.
+#
 # Keep the application and OpenAPI specification pinned to the same release commit.
 services:
   # ── PostgreSQL database ──────────────────────────────────────────────────────
