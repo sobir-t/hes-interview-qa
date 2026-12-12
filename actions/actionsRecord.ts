@@ -1,5 +1,6 @@
 "use server";
 
+import { parseBirthDate } from "@/lib/birth-date";
 import {
   dbDeleteRecordById,
   dbDeleteRecordsUnderHouseholdId,
@@ -143,10 +144,12 @@ export const saveRecord = async (
     if (!result2.household) return { error: `Household by id '${householdId}' doesn't exist.`, code: 404 };
   }
 
+  const birthDate = parseBirthDate(dob);
+  if (!birthDate) return { error: "Enter a valid date of birth.", code: 403 };
   const { record, db_error } = await dbSaveRecord({
     firstName,
     lastName,
-    dob: new Date(dob),
+    dob: birthDate,
     gender,
     telephone: telephone || null,
     householdId,
@@ -193,11 +196,13 @@ export const updateRecord = async (
   const result2 = await dbGetHouseholdById(householdId);
   if (!result2.household) return { error: `No household found by householdId '${householdId}'.`, code: 404 };
 
+  const birthDate = parseBirthDate(dob);
+  if (!birthDate) return { error: "Enter a valid date of birth.", code: 403 };
   const { record, db_error } = await dbUpdateRecord({
     id,
     firstName,
     lastName,
-    dob: new Date(dob),
+    dob: birthDate,
     gender,
     telephone: telephone || null,
     householdId,
@@ -465,10 +470,12 @@ export const saveRecordWithRelationship = async (
   if (relationship == "SELF" && result2.relatives?.find((r) => r.relationship == "SELF"))
     return { error: "You already have SELF record.", code: 403 };
 
+  const birthDate = parseBirthDate(dob);
+  if (!birthDate) return { error: "Enter a valid date of birth.", code: 403 };
   const { record, db_error } = await dbSaveRecord({
     firstName,
     lastName,
-    dob: new Date(dob),
+    dob: birthDate,
     gender,
     telephone: telephone || null,
     householdId: result1.household.id,
@@ -528,11 +535,13 @@ export const updateRecordWithRelationship = async (
   if (relative?.relationship != "SELF" && relationship == "SELF" && result2.relatives?.find((r) => r.relationship == "SELF"))
     return { error: "You already have SELF record.", code: 403 };
 
+  const birthDate = parseBirthDate(dob);
+  if (!birthDate) return { error: "Enter a valid date of birth.", code: 403 };
   const { record, db_error } = await dbUpdateRecord({
     id,
     firstName,
     lastName,
-    dob: new Date(dob),
+    dob: birthDate,
     gender,
     telephone: telephone || null,
     householdId: result1.household.id,

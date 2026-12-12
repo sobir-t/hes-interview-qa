@@ -56,7 +56,7 @@ export default function RegisterPage() {
               setDialogOpen(true);
             }}
           >
-            <AvatarImage src={avatar} alt="@shadcn" />
+            <AvatarImage src={avatar} alt="Profile avatar" />
             <AvatarFallback>CN</AvatarFallback>
           </Avatar>
           <AvatarDialog isDialogOpen={isDialogOpen} setDialogOpen={setDialogOpen} setAvatar={setAvatar} />
