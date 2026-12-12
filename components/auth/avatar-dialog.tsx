@@ -21,7 +21,6 @@ export function AvatarDialog({ setAvatar, isDialogOpen, setDialogOpen }: AvatarD
               <div className="flex p-2" key={i}>
                 <Avatar
                   onClick={() => {
-                    console.log(a);
                     setAvatar(a);
                     setDialogOpen(false);
                   }}

@@ -71,7 +71,6 @@ export const dbDeleteRecordsUnderHouseholdId = async (householdId: number): Prom
     const record = await db.record.deleteMany({
       where: { householdId },
     });
-    console.log(record);
     return {};
   } catch (e: any) {
     return { db_error: e.message };

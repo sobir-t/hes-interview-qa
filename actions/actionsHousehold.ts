@@ -98,7 +98,6 @@ export const saveHousehold = async (
   values: z.infer<typeof HouseholdSchema>
 ): Promise<{ success?: string; household?: Household; error?: string; db_error?: string; data?: any; code: number }> => {
   const validatedFields = HouseholdSchema.safeParse(values);
-  console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
   const { userId } = validatedFields.data;
@@ -131,7 +130,6 @@ export const updateHousehold = async (
   values: z.infer<typeof UpdateHouseholdSchema>
 ): Promise<{ success?: string; household?: Household; error?: string; db_error?: string; data?: any; code: number }> => {
   const validatedFields = UpdateHouseholdSchema.safeParse(values);
-  console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
   const { id } = validatedFields.data;
@@ -264,7 +262,6 @@ export const deleteLienholderById = async (
 
   const { lienholder, db_error } = await dbDeleteLienholderById(id);
   if (db_error) return { error: "Something went wrong", db_error, code: 500 };
-  console.log(lienholder);
 
   return { success: "lienholder deleted successfully.", code: 201 };
 };
@@ -293,7 +290,6 @@ export const deleteLienholderByName = async (
 
   const { lienholder, db_error } = await dbDeleteLienholderByName(name);
   if (db_error) return { error: "Something went wrong", db_error, code: 500 };
-  console.log(lienholder);
 
   return { success: "lienholder deleted successfully.", code: 201 };
 };

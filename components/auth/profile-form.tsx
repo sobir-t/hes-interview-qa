@@ -50,8 +50,6 @@ export const ProfileForm = ({ authUser }: { authUser: AuthUser }) => {
     setError("");
     setSuccess("");
     startTransition(() => {
-      console.log("values:");
-      console.log(values);
       updateUser(values).then((data) => {
         setError(data.error);
         setSuccess(data.success);

@@ -103,7 +103,6 @@ export default function UpdateRecordDialog({
     setError(undefined);
     setSuccess(undefined);
     startTransition(() => {
-      console.log(values);
       if (!recordWithRelationship)
         saveRecordWithRelationship(values).then((data) => {
           if (data.error) setError(data.error);
@@ -116,7 +115,6 @@ export default function UpdateRecordDialog({
           id: recordWithRelationship.record.id,
           ...values,
         }).then((data) => {
-          console.log(data);
           if (data.error) setError(data.error);
           else {
             setSuccess(data.success);

@@ -43,7 +43,6 @@ export function DeleteRecordAlertDialog({
             setEditRecordDialogOpen(false);
           }, 2000);
         }
-        console.log(data);
       });
   };
   return (

@@ -38,8 +38,6 @@ export function UpdatePasswordDialog({ authUser, isEditPasswordOpen, setEditPass
     setError("");
     setSuccess("");
     startTransition(() => {
-      console.log("values:");
-      console.log(values);
       updatePassword(values).then((data) => {
         if (data.error) setError(data.error);
         else {

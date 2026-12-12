@@ -64,7 +64,6 @@ export default function UpdateHouseholdDialog({ authUser, household, setEditHous
     setSuccess(undefined);
     startTransition(() => {
       values.lienholderId = newLienholderId || null;
-      console.log(values);
       if (!household)
         saveHousehold(values).then((data) => {
           if (data.error) setError(data.error);

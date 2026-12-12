@@ -58,7 +58,6 @@ export const register = async (
 ): Promise<{ success?: string; user?: Omit<User, "password">; error?: string; data?: any; db_error?: string; code: number }> => {
   const validatedFields = RegisterUserSchema.safeParse(values);
 
-  console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
 
   if (!validatedFields.success) {
     return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 401 };

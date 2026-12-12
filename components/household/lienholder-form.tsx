@@ -21,10 +21,8 @@ export default function LienholderForm({ lienholderId, newLienholderId, setNewLi
   const [lienholders, setLienholders] = useState<Lienholder[]>([]);
 
   const onCheck = (checkedState: CheckedState) => {
-    console.log(checkedState);
     if (checkedState) setChecked(true);
     else {
-      console.log("cancelling adding lienholder");
       cancelEdit();
       setNewLienholderId(() => null);
       setChecked(false);
