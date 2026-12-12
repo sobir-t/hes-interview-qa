@@ -1,3 +1,5 @@
+# Save this file in its own folder and run: docker compose up -d
+# Keep the application and OpenAPI specification pinned to the same release commit.
 services:
   # ── PostgreSQL database ──────────────────────────────────────────────────────
   postgres:
@@ -19,10 +21,10 @@ services:
     networks:
       - app-net
 
-  # ── Next.js application (local checkout) ─────────
+  # ── Next.js application (remote Git build) ─────────
   app:
     build:
-      context: .
+      context: "https://github.com/sobir-t/hes-interview-qa.git#98a295ef7514514edc836681a74b8cfe406b8114"
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
@@ -59,16 +61,14 @@ services:
     networks:
       - app-net
 
-  # ── Swagger UI (local specification) ────────────────────────
+  # ── Swagger UI (remote specification) ────────────────────────
   swagger-ui:
     image: swaggerapi/swagger-ui:latest
     restart: unless-stopped
     ports:
       - '127.0.0.1:5051:8080'
     environment:
-      SWAGGER_JSON: /spec/openapi.yaml
-    volumes:
-      - ./openapi.yaml:/spec/openapi.yaml:ro
+      SWAGGER_JSON_URL: "https://raw.githubusercontent.com/sobir-t/hes-interview-qa/98a295ef7514514edc836681a74b8cfe406b8114/openapi.yaml"
     networks:
       - app-net
 
