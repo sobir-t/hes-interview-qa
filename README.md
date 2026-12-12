@@ -44,6 +44,10 @@ Create reusable, parameterized automated test scenarios covering the following a
 
 ## Application Resources
 
-- [Web Application](http://localhost:3000)
-- [Swagger API Documentation](http://localhost:5051)
-- [pgAdmin](http://localhost:5050)
+These addresses work on your computer after you start the application locally.
+
+| Service | Local address |
+| --- | --- |
+| Web application | `http://localhost:3000` |
+| Swagger API documentation | `http://localhost:5051` |
+| pgAdmin | `http://localhost:5050` |
