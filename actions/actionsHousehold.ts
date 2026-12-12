@@ -30,7 +30,7 @@ export const getHouseholdByUserId = async (
   if (!authUser) return { error: "your session expired. please log in", code: 401 };
 
   if (parseInt(authUser.id as string) != userId && authUser.role !== "ADMIN")
-    return { error: "You don't have permission to ged someone's household", code: 401 };
+    return { error: "You don't have permission to get someone's household", code: 401 };
 
   const user: User | null = await dbGetUserById(userId);
   if (!user) return { error: `User by id '${userId}' doesn't exist.`, code: 404 };
@@ -55,7 +55,7 @@ export const getHouseholdByUserEmail = async (
   const authUser: AuthUser | null = await getAuthUser();
   if (!authUser) return { error: "your session expired. please log in", code: 401 };
 
-  if (authUser.email != email && authUser.role !== "ADMIN") return { error: "You don't have permission to ged someone's household", code: 401 };
+  if (authUser.email != email && authUser.role !== "ADMIN") return { error: "You don't have permission to get someone's household", code: 401 };
 
   const user: User | null = await dbGetUserByEmail(email);
   if (!user) return { error: `User with email '${email}' doesn't exist.`, code: 404 };
@@ -211,6 +211,9 @@ export const updateLienholder = async ({
 
   const result1 = await dbGetLienholderByName(name);
   if (result1.lienholder) return { error: `Lienholder by name '${name}" already exist.`, lienholder: result1.lienholder, code: 403 };
+
+  const result2 = await dbGetLienholderById(id);
+  if (!result2.lienholder) return { error: `Lienholder by id '${id}' doesn't exist`, code: 404 };
 
   const { lienholder, db_error } = await dbUpdateLienholder({ id, name });
   if (!lienholder || db_error) return { error: "Failed to update lienholders.", db_error, code: 500 };

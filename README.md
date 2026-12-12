@@ -1,6 +1,6 @@
-# Census App for QA Testing
+# Census App for the HES QA interview
 
-This is a full stack QA Testing Challenge. It has nothing to do with a real Census project. The sole intention of this application is to facilitate QA testing across all 3 layers: UI, API, and Database. When creating new demographic records, please don't use any PII (Personal Identifiable Information). Instead, create records for fictional people. A good QA practice for dummy data is to include the word `FAKE` in first and last names and emails.
+Practice UI, REST API and PostgreSQL testing against the same household data. Use fictional people and addresses only. This local sandbox uses public development credentials and has no production deployment configuration.
 
 ## Overview
 
@@ -11,96 +11,39 @@ You are expected to arrive at the interview with:
 - A database client connected to PostgreSQL (pgAdmin or DBeaver)
 - [Postman](https://www.postman.com/) with API requests to the Census app
 
-## Contents
+## Start locally
 
-- [1. Deploy the Application](#1-deploy-the-application)
-- [2. Connect to the Database](#2-connect-to-the-database)
-- [3. UI Test Preconditions](#3-ui-test-preconditions)
-- [4. Framework Setup](#4-framework-setup)
-- [5. Create Automated Tests](#5-create-automated-tests)
-- [API Documentation](#api-documentation)
+Install Docker with Compose v2 and start the Docker engine. Clone the HES interview repository and check out the branch you want to test. Run these commands from the repository root.
 
-## 1. Deploy the Application
-
-### Prerequisites
-
-Install **Docker Desktop** from https://www.docker.com/ and ensure it is running.
-
-### Start All Containers
-
-The deployment is simple — just one command! The `docker-compose.yml` file will be provided to you separately.
-
-From your terminal, run:
-
-```bash
-docker compose up -d
+```sh
+docker compose up --build -d
+docker compose ps
 ```
 
-Docker will build and start **four containers**:
+The first build downloads dependencies. The app builds from this checkout and waits for PostgreSQL. On every start it runs `prisma db push --skip-generate` to synchronize the schema, without applying migration files. Use a disposable database. Check `docker compose logs app postgres` if startup fails. If a port is occupied, stop the conflicting local service before retrying.
 
-| Container    | Purpose                               | Port |
-| ------------ | ------------------------------------- | ---- |
-| `postgres`   | PostgreSQL 16 database                | 5432 |
-| `census_app` | Next.js application                   | 3000 |
-| `pgadmin`    | pgAdmin 4 — browser-based DB admin UI | 5050 |
-| `swagger_ui` | Swagger UI — interactive API docs     | 5051 |
+| Service | Local address | Use |
+| --- | --- | --- |
+| App | http://localhost:3000 | Register and log in |
+| Health | http://localhost:3000/api/health | Expect HTTP 200 and `{"status":"ok"}` for application liveness |
+| Swagger UI | http://localhost:5051 | Try requests from [openapi.yaml](openapi.yaml) |
+| pgAdmin | http://localhost:5050 | Sign in with `admin@admin.com` and password `admin` |
+| PostgreSQL | localhost port 5432 | Connect from a desktop SQL client |
 
-The app container automatically runs Prisma migrations on first start, so the database schema is created for you.
+For PostgreSQL use database `census_app`, username `postgres` and password `postgres`. In pgAdmin register a server with hostname `postgres` because pgAdmin runs inside Compose. Services bind to the local loopback interface. Set AUTH_SECRET in your shell to override the development default.
 
-### Access the Application
+## Practice across three layers
 
-Once all containers are running, open these URLs in your browser:
+1. Register a unique address such as fake-user-001@example.com. Create a fictional household and a record with relationship SELF.
+2. In Swagger UI, send the same email and password to `POST /api/auth/token`. Copy the returned `accessToken` into **Authorize**. Check your identity with `GET /api/auth/whoami`.
+3. Retrieve records using `GET /api/record/relative/user?email=fake-user-001@example.com`. Compare the result with the UI and database using the [Prisma schema](prisma/schema.prisma).
+4. Edit a record and verify persistence after reloading. Repeat with a second account to test data isolation. Use distinct users for parallel tests.
 
-- **Application** → http://localhost:3000
-- **Swagger UI** (API docs) → http://localhost:5051
-- **pgAdmin 4** (database admin) → http://localhost:5050
+## Stop or reset
 
-### Stop and Clean Up
+Run `docker compose down` to stop services and keep data. **Running `docker compose down -v` permanently deletes this Compose project's PostgreSQL and pgAdmin volumes.** Use it only for a full practice reset. Start again with the command above and register new users.
 
-To stop all containers:
-
-```bash
-docker compose down
-```
-
-To stop and wipe all data volumes (full reset):
-
-```bash
-docker compose down -v
-```
-
-## 2. Connect to the Database
-
-Choose one of the two options below to access your database.
-
-### Option A: pgAdmin 4 (Browser-based)
-
-pgAdmin 4 is already included in the Docker stack and requires no additional installation.
-
-1. Open http://localhost:5050
-2. Log in with:
-   - Email: `admin@admin.com`
-   - Password: `admin`
-3. Click **Add New Server**
-4. Fill in the connection details:
-   - **General → Name**: `census_app`
-   - **Connection → Host**: `postgres`
-   - **Connection → Port**: `5432`
-   - **Connection → Username**: `postgres`
-   - **Connection → Password**: `postgres`
-5. Click **Save**
-
-### Option B: DBeaver (Desktop Client)
-
-If you prefer a desktop application, install DBeaver Community from https://dbeaver.io/ and connect with:
-
-- **Host**: `localhost`
-- **Port**: `5432`
-- **Database**: `census_app`
-- **Username**: `postgres`
-- **Password**: `postgres`
-
-## 3. UI Test Preconditions
+## UI Test Preconditions
 
 Before you start creating automated tests, perform these manual steps to set up test data:
 
@@ -109,9 +52,9 @@ Before you start creating automated tests, perform these manual steps to set up 
 3. Add a household (do not use real addresses)
 4. Add a record with relationship = `SELF` (do not use any PII; use `FAKE` in names)
 
-## 4. Framework Setup
+## Framework Setup
 
-Programming language and framework is up to your. Please use you are most experienced and confident in. Below are recommended tech stacks:
+Choose the language and framework you know best. The following stacks are examples.
 
 ### For Java
 
@@ -129,7 +72,7 @@ Programming language and framework is up to your. Please use you are most experi
 
 Ensure your framework can test all 3 layers: UI, API, and Database.
 
-## 5. Create Automated Tests
+## Create Automated Tests
 
 Create reusable, parameterized test scenarios using your chosen framework to test the requirements below. Use `configuration.properties` or `.env` files for environment variables.
 
@@ -154,37 +97,15 @@ Create reusable, parameterized test scenarios using your chosen framework to tes
 
 ## API Documentation
 
-### 1. Login
+Open [Swagger UI](http://localhost:5051) for the local [API specification](openapi.yaml). In Postman, send the email and password of your fictional user as JSON to `POST /api/auth/token`. Use the returned `accessToken` as a bearer token for subsequent requests.
 
-**POST** `http://localhost:3000/api/auth/login`
+- Check the signed-in user with `GET /api/auth/whoami`.
+- Look up records with `GET /api/record/user/email/fake-user@example.com` or `GET /api/record/user?id=1`. Substitute your test user's email or ID.
+- Include relationships with `GET /api/record/relative/user?id=1`. Both query routes accept an ID or an email and check the ID first.
 
-Request body:
+## Local checks
 
-```json
-{
-  "email": "example@example.com",
-  "password": "123456"
-}
-```
-
-On Postman the authentication token is saved in cookies and automatically available for subsequent API calls. Token expiration: 4 hours.
-
-### 2. Get Records for User by Email
-
-**GET** `http://localhost:3000/api/record/user/email/[email]`
-
-Replace `[email]` with the user's email address.
-
-Example: `http://localhost:3000/api/record/user/email/fake-user@example.com`
-
-### 3. Get Records for User by Query Parameters
-
-**GET** `http://localhost:3000/api/record/user`
-
-Use at least one query parameter. Supported parameters (in order of preference):
-
-- `email` (string, email format)
-- `id` (number)
+With Node.js 22 and npm, run `npm ci`, `npx prisma generate`, `npm run lint`, `npm run typecheck` and `npm run build`. The [Dockerfile](Dockerfile) generates the Prisma client during the build.
 
 ## License
 

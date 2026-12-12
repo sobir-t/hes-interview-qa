@@ -26,6 +26,25 @@ tags:
     description: Lienholder management
 
 paths:
+  /api/health:
+    get:
+      summary: Check application liveness
+      security: []
+      responses:
+        '200': { description: Application is running }
+  /api/record/relative/user:
+    get:
+      tags: [Record]
+      summary: Get records with relatives by user ID or email
+      description: Supply an ID or email. A valid positive ID takes precedence.
+      parameters:
+        - { in: query, name: id, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: email, schema: { type: string, format: email } }
+      responses:
+        '200': { description: Records with relationship information }
+        '401': { description: Authentication or access required }
+        '403': { description: Missing query parameters or access denied }
+        '404': { description: No matching resource }
   # ── Auth ────────────────────────────────────────────────────────────────────
   /api/auth/register:
     post:

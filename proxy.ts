@@ -13,7 +13,7 @@ const SWAGGER_BEARER_SALT = 'swagger-bearer';
 const API_TOKEN_COOKIE_NAME = 'api_access_token';
 
 const setCorsHeaders = (req: Request, res: Response): Response => {
-  const origin = req.headers.get('origin') ?? '*';
+  const origin = 'http://localhost:5051';
   const requestedHeaders = req.headers.get('access-control-request-headers');
 
   res.headers.set('Access-Control-Allow-Origin', origin);

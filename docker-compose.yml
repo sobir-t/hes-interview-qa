@@ -1,29 +1,10 @@
-# ─────────────────────────────────────────────────────────────────────────────
-# Census App — standalone docker-compose
-#
-# Prerequisites: Docker Desktop (https://www.docker.com/) — nothing else needed.
-#
-# 1. Save this file anywhere on your computer as docker-compose.yml
-# 2. Open a terminal in the same folder and run:
-#        docker compose up -d
-# 3. Wait ~2 minutes for the first build, then open:
-#
-#   App       → http://localhost:3000
-#   Swagger   → http://localhost:5051
-#   pgAdmin 4 → http://localhost:5050  (login: admin@admin.com / admin)
-#
-# To stop:        docker compose down
-# To stop + wipe: docker compose down -v
-# ─────────────────────────────────────────────────────────────────────────────
-
 services:
   # ── PostgreSQL database ──────────────────────────────────────────────────────
   postgres:
     image: postgres:16
-    container_name: postgres
     restart: unless-stopped
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -38,19 +19,23 @@ services:
     networks:
       - app-net
 
-  # ── Next.js application (built directly from the public GitHub repo) ─────────
+  # ── Next.js application (local checkout) ─────────
   app:
     build:
-      context: https://github.com/icf-public-resources/hes-interview-qa.git
+      context: .
       dockerfile: Dockerfile
-    container_name: census_app
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/census_app?schema=public
-      AUTH_SECRET: 1hWCheVza3jTjPXzK1RpkKA08crxLKKCBXLPhX9Ts2mA
+      AUTH_SECRET: ${AUTH_SECRET:-local-practice-only-change-before-sharing}
       NEXTAUTH_URL: http://localhost:3000
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
     depends_on:
       postgres:
         condition: service_healthy
@@ -60,10 +45,9 @@ services:
   # ── pgAdmin 4 (browser-based DB admin) ───────────────────────────────────────
   pgadmin:
     image: dpage/pgadmin4:latest
-    container_name: pgadmin
     restart: unless-stopped
     ports:
-      - '5050:80'
+      - '127.0.0.1:5050:80'
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
       PGADMIN_DEFAULT_PASSWORD: admin
@@ -74,16 +58,16 @@ services:
     networks:
       - app-net
 
-  # ── Swagger UI (API spec loaded directly from GitHub) ────────────────────────
+  # ── Swagger UI (local specification) ────────────────────────
   swagger-ui:
     image: swaggerapi/swagger-ui:latest
-    container_name: swagger_ui
     restart: unless-stopped
     ports:
-      - '5051:8080'
+      - '127.0.0.1:5051:8080'
     environment:
-      SWAGGER_JSON_URL: https://raw.githubusercontent.com/icf-public-resources/hes-interview-qa/main/openapi.yaml
-      BASE_URL: /
+      SWAGGER_JSON: /spec/openapi.yaml
+    volumes:
+      - ./openapi.yaml:/spec/openapi.yaml:ro
     networks:
       - app-net
 
