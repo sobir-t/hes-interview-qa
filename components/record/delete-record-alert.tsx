@@ -43,7 +43,6 @@ export function DeleteRecordAlertDialog({
             setEditRecordDialogOpen(false);
           }, 2000);
         }
-        console.log(data);
       });
   };
   return (
@@ -64,9 +63,8 @@ export function DeleteRecordAlertDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete record
-            for {recordWithRelationship.record.firstName}
-            {recordWithRelationship.record.lastName} data from our servers.
+            This permanently deletes the record for {recordWithRelationship.record.firstName}{' '}
+            {recordWithRelationship.record.lastName}. This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <FormError message={error} />

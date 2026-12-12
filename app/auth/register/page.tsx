@@ -1,14 +1,3 @@
-// /auth/register
-// "use server";
-
-// import { RegisterForm } from "@/components/auth/register-form";
-
-// const RegisterPage = () => {
-//   return <RegisterForm />;
-// };
-
-// export default RegisterPage;
-
 "use client";
 
 import * as z from "zod";
@@ -43,11 +32,7 @@ export default function RegisterPage() {
       image: "",
     },
   });
-  const getRandomProfileImage = () => {
-    const r: number = Math.floor(Math.random() * avatarLinks.length);
-    return avatarLinks[r];
-  };
-  const [avatar, setAvatar] = useState<string>(getRandomProfileImage());
+  const [avatar, setAvatar] = useState<string>(avatarLinks[0]);
   const [isDialogOpen, setDialogOpen] = useState(false);
 
   const onSubmit = (values: z.infer<typeof RegisterUserSchema>) => {
@@ -71,7 +56,7 @@ export default function RegisterPage() {
               setDialogOpen(true);
             }}
           >
-            <AvatarImage src={avatar} alt="@shadcn" />
+            <AvatarImage src={avatar} alt="Profile avatar" />
             <AvatarFallback>CN</AvatarFallback>
           </Avatar>
           <AvatarDialog isDialogOpen={isDialogOpen} setDialogOpen={setDialogOpen} setAvatar={setAvatar} />

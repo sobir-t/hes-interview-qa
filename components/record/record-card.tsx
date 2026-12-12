@@ -1,5 +1,6 @@
 "use client";
 
+import { formatBirthDate } from "@/lib/birth-date";
 import { Dispatch, SetStateAction } from "react";
 import UpdateRecordDialog from "./update-record-dialog";
 import { AuthUser, RecordWithRelationship } from "@/types/types";
@@ -30,7 +31,7 @@ export default function RecordCard({ authUser, recordWithRelationship, setEditRe
         <b>Full name:</b> {recordWithRelationship.record.firstName} {recordWithRelationship.record.lastName}
       </p>
       <p className="dob">
-        <b>Date of Birth:</b> {recordWithRelationship.record.dob.toLocaleDateString()}
+        <b>Date of Birth:</b> {formatBirthDate(recordWithRelationship.record.dob)}
       </p>
       <p className="gender">
         <b>Gender:</b> {recordWithRelationship.record.gender}

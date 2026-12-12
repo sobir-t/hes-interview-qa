@@ -1,5 +1,6 @@
 'use client';
 
+import { formatBirthDate } from "@/lib/birth-date";
 import React, { useState, useTransition } from 'react';
 import { Dispatch, SetStateAction } from 'react';
 import { useForm } from 'react-hook-form';
@@ -87,7 +88,7 @@ export default function UpdateRecordDialog({
       firstName: recordWithRelationship?.record?.firstName || '',
       lastName: recordWithRelationship?.record?.lastName || '',
       dob: recordWithRelationship?.record?.dob
-        ? format(recordWithRelationship.record.dob, 'MM/dd/yyyy')
+        ? formatBirthDate(recordWithRelationship.record.dob)
         : undefined,
       gender: recordWithRelationship?.record?.gender || '',
       telephone: recordWithRelationship?.record?.telephone || undefined,
@@ -103,7 +104,6 @@ export default function UpdateRecordDialog({
     setError(undefined);
     setSuccess(undefined);
     startTransition(() => {
-      console.log(values);
       if (!recordWithRelationship)
         saveRecordWithRelationship(values).then((data) => {
           if (data.error) setError(data.error);
@@ -116,7 +116,6 @@ export default function UpdateRecordDialog({
           id: recordWithRelationship.record.id,
           ...values,
         }).then((data) => {
-          console.log(data);
           if (data.error) setError(data.error);
           else {
             setSuccess(data.success);
@@ -171,7 +170,7 @@ export default function UpdateRecordDialog({
         </DialogHeader>
         <Form {...form}>
           <form
-            name='register-form'
+            name='record-form'
             onSubmit={form.handleSubmit(onSubmit)}
             className='space-y-4'
           >
@@ -485,7 +484,7 @@ export default function UpdateRecordDialog({
                 <DialogClose className='w-full flex mr-5'>
                   <Button
                     variant='outline'
-                    name='cancel-password-update-button btn'
+                    name='cancel-record-update-button btn'
                     type='reset'
                     className='w-full'
                     disabled={isPending}
@@ -499,12 +498,12 @@ export default function UpdateRecordDialog({
                 </DialogClose>
                 <Button
                   variant='secondary'
-                  name='password-update-button btn'
+                  name='record-update-button btn'
                   type='submit'
                   className='w-full flex ml-5'
                   disabled={isPending}
                 >
-                  Update
+                  {recordWithRelationship ? 'Update' : 'Add record'}
                 </Button>
               </div>
             </DialogFooter>

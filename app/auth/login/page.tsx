@@ -55,7 +55,7 @@ export default function LoginPage() {
   return (
     <main className='flex min-h-full flex-1 flex-col justify-center px-6 py-12 lg:px-8'>
       <CardWrapper
-        headerLabel='Welcome bak!'
+        headerLabel='Welcome back!'
         backButtonLabel="Don't have an account?"
         backButtonHref='/auth/register'
       >

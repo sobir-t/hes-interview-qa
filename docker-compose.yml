@@ -1,29 +1,33 @@
-# ─────────────────────────────────────────────────────────────────────────────
-# Census App — standalone docker-compose
+# HES QA Automation Interview Challenge
 #
-# Prerequisites: Docker Desktop (https://www.docker.com/) — nothing else needed.
+# Start Docker Desktop. The first build needs internet access.
+# Save this file as docker-compose.yml in its own folder, open a terminal
+# there and run: docker compose up -d
+# Allow a few minutes for the first build. Check status with: docker compose ps
 #
-# 1. Save this file anywhere on your computer as docker-compose.yml
-# 2. Open a terminal in the same folder and run:
-#        docker compose up -d
-# 3. Wait ~2 minutes for the first build, then open:
+# Web app     http://localhost:3000
+# Swagger UI  http://localhost:5051
+# pgAdmin     http://localhost:5050  (admin@admin.com / admin)
+# PostgreSQL  Database census_app, port 5432, username postgres, password postgres.
+#             Use host postgres in pgAdmin or localhost in a desktop client.
 #
-#   App       → http://localhost:3000
-#   Swagger   → http://localhost:5051
-#   pgAdmin 4 → http://localhost:5050  (login: admin@admin.com / admin)
+# Use fictional data only. Register, sign in, create a household and add SELF.
+# Build a test framework in your preferred language. Automate adding another
+# person through the UI and verify the same data through the API and database.
+# Bonus: automate updating and deleting a person.
 #
-# To stop:        docker compose down
-# To stop + wipe: docker compose down -v
-# ─────────────────────────────────────────────────────────────────────────────
-
+# Stop and keep data: docker compose down
+# WARNING: docker compose down -v permanently deletes this project's database
+# and saved pgAdmin settings.
+#
+# Keep the application and OpenAPI specification pinned to the same release commit.
 services:
   # ── PostgreSQL database ──────────────────────────────────────────────────────
   postgres:
     image: postgres:16
-    container_name: postgres
     restart: unless-stopped
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -31,26 +35,31 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d census_app']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d census_app']
       interval: 5s
       timeout: 5s
       retries: 10
     networks:
       - app-net
 
-  # ── Next.js application (built directly from the public GitHub repo) ─────────
+  # ── Next.js application (remote Git build) ─────────
   app:
     build:
-      context: https://github.com/icf-public-resources/hes-interview-qa.git
+      context: "https://github.com/sobir-t/hes-interview-qa.git#98a295ef7514514edc836681a74b8cfe406b8114"
       dockerfile: Dockerfile
-    container_name: census_app
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/census_app?schema=public
-      AUTH_SECRET: 1hWCheVza3jTjPXzK1RpkKA08crxLKKCBXLPhX9Ts2mA
+      AUTH_SECRET: ${AUTH_SECRET:-local-practice-only-change-before-sharing}
       NEXTAUTH_URL: http://localhost:3000
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health',{redirect:'error'}).then(r => process.exit(r.status === 200 ? 0 : 1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
     depends_on:
       postgres:
         condition: service_healthy
@@ -60,10 +69,9 @@ services:
   # ── pgAdmin 4 (browser-based DB admin) ───────────────────────────────────────
   pgadmin:
     image: dpage/pgadmin4:latest
-    container_name: pgadmin
     restart: unless-stopped
     ports:
-      - '5050:80'
+      - '127.0.0.1:5050:80'
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
       PGADMIN_DEFAULT_PASSWORD: admin
@@ -74,16 +82,14 @@ services:
     networks:
       - app-net
 
-  # ── Swagger UI (API spec loaded directly from GitHub) ────────────────────────
+  # ── Swagger UI (remote specification) ────────────────────────
   swagger-ui:
     image: swaggerapi/swagger-ui:latest
-    container_name: swagger_ui
     restart: unless-stopped
     ports:
-      - '5051:8080'
+      - '127.0.0.1:5051:8080'
     environment:
-      SWAGGER_JSON_URL: https://raw.githubusercontent.com/icf-public-resources/hes-interview-qa/main/openapi.yaml
-      BASE_URL: /
+      SWAGGER_JSON_URL: "https://raw.githubusercontent.com/sobir-t/hes-interview-qa/98a295ef7514514edc836681a74b8cfe406b8114/openapi.yaml"
     networks:
       - app-net
 

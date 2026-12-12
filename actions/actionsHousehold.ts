@@ -30,7 +30,7 @@ export const getHouseholdByUserId = async (
   if (!authUser) return { error: "your session expired. please log in", code: 401 };
 
   if (parseInt(authUser.id as string) != userId && authUser.role !== "ADMIN")
-    return { error: "You don't have permission to ged someone's household", code: 401 };
+    return { error: "You don't have permission to get someone's household", code: 401 };
 
   const user: User | null = await dbGetUserById(userId);
   if (!user) return { error: `User by id '${userId}' doesn't exist.`, code: 404 };
@@ -55,7 +55,7 @@ export const getHouseholdByUserEmail = async (
   const authUser: AuthUser | null = await getAuthUser();
   if (!authUser) return { error: "your session expired. please log in", code: 401 };
 
-  if (authUser.email != email && authUser.role !== "ADMIN") return { error: "You don't have permission to ged someone's household", code: 401 };
+  if (authUser.email != email && authUser.role !== "ADMIN") return { error: "You don't have permission to get someone's household", code: 401 };
 
   const user: User | null = await dbGetUserByEmail(email);
   if (!user) return { error: `User with email '${email}' doesn't exist.`, code: 404 };
@@ -98,7 +98,6 @@ export const saveHousehold = async (
   values: z.infer<typeof HouseholdSchema>
 ): Promise<{ success?: string; household?: Household; error?: string; db_error?: string; data?: any; code: number }> => {
   const validatedFields = HouseholdSchema.safeParse(values);
-  console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
   const { userId } = validatedFields.data;
@@ -131,7 +130,6 @@ export const updateHousehold = async (
   values: z.infer<typeof UpdateHouseholdSchema>
 ): Promise<{ success?: string; household?: Household; error?: string; db_error?: string; data?: any; code: number }> => {
   const validatedFields = UpdateHouseholdSchema.safeParse(values);
-  console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
   const { id } = validatedFields.data;
@@ -212,6 +210,9 @@ export const updateLienholder = async ({
   const result1 = await dbGetLienholderByName(name);
   if (result1.lienholder) return { error: `Lienholder by name '${name}" already exist.`, lienholder: result1.lienholder, code: 403 };
 
+  const result2 = await dbGetLienholderById(id);
+  if (!result2.lienholder) return { error: `Lienholder by id '${id}' doesn't exist`, code: 404 };
+
   const { lienholder, db_error } = await dbUpdateLienholder({ id, name });
   if (!lienholder || db_error) return { error: "Failed to update lienholders.", db_error, code: 500 };
   return { success: "Successfully updated lienholder.", lienholder, code: 201 };
@@ -261,7 +262,6 @@ export const deleteLienholderById = async (
 
   const { lienholder, db_error } = await dbDeleteLienholderById(id);
   if (db_error) return { error: "Something went wrong", db_error, code: 500 };
-  console.log(lienholder);
 
   return { success: "lienholder deleted successfully.", code: 201 };
 };
@@ -290,7 +290,6 @@ export const deleteLienholderByName = async (
 
   const { lienholder, db_error } = await dbDeleteLienholderByName(name);
   if (db_error) return { error: "Something went wrong", db_error, code: 500 };
-  console.log(lienholder);
 
   return { success: "lienholder deleted successfully.", code: 201 };
 };

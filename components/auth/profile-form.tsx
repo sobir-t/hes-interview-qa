@@ -49,21 +49,16 @@ export const ProfileForm = ({ authUser }: { authUser: AuthUser }) => {
     values.image = avatar;
     setError("");
     setSuccess("");
-    startTransition(() => {
-      console.log("values:");
-      console.log(values);
-      updateUser(values).then((data) => {
+    startTransition(async () => {
+      const data = await updateUser(values);
+      if (data.error) {
         setError(data.error);
-        setSuccess(data.success);
-        setEditOpen(false);
-      });
-      update({
-        name: values.name,
-        email: values.email,
-        image: values.image,
-      }).then(() => {
-        router.refresh();
-      });
+        return;
+      }
+      await update({ name: values.name, email: values.email, image: values.image });
+      setSuccess(data.success);
+      setEditOpen(false);
+      router.refresh();
     });
   };
 
@@ -71,7 +66,7 @@ export const ProfileForm = ({ authUser }: { authUser: AuthUser }) => {
     <CardWrapper>
       <div className="w-full flex justify-between content-center">
         <Avatar>
-          <AvatarImage src={avatar} alt="@shadcn" />
+          <AvatarImage src={avatar} alt="Profile avatar" />
           <AvatarFallback>CN</AvatarFallback>
         </Avatar>
         <Button
@@ -88,7 +83,7 @@ export const ProfileForm = ({ authUser }: { authUser: AuthUser }) => {
       </div>
       <AvatarDialog isDialogOpen={isDialogOpen} setDialogOpen={setDialogOpen} setAvatar={setAvatar} />
       <Form {...form}>
-        <form name="register-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form name="profile-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div className="space-y-4">
             <FormField
               control={form.control}

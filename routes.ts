@@ -3,7 +3,7 @@
  * These routes do not require authentication
  * @type {string[]}
  */
-export const publicRoutes: string[] = ["/", "/api/hello", "/api/auth/providers", "/documentation"];
+export const publicRoutes: string[] = ["/", "/api/health", "/api/hello", "/api/auth/providers", "/documentation"];
 
 /**
  * The prefix for UI authentication routes

@@ -38,8 +38,6 @@ export function UpdatePasswordDialog({ authUser, isEditPasswordOpen, setEditPass
     setError("");
     setSuccess("");
     startTransition(() => {
-      console.log("values:");
-      console.log(values);
       updatePassword(values).then((data) => {
         if (data.error) setError(data.error);
         else {
@@ -54,9 +52,9 @@ export function UpdatePasswordDialog({ authUser, isEditPasswordOpen, setEditPass
       <div className="fixed inset-0 flex w-screen items-center justify-center p-4">
         <DialogPanel className="max-w-lg space-y-4 border bg-white p-12">
           <DialogTitle className="font-bold">Update password</DialogTitle>
-          <Description className="text-center">If password update successful then you will be prompted to log in page.</Description>
+          <Description className="text-center">After changing your password, sign in again.</Description>
           <Form {...form}>
-            <form name="register-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form name="password-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <div className="space-y-4">
                 <FormField
                   control={form.control}

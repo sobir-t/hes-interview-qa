@@ -1,5 +1,6 @@
 "use server";
 
+import { parseBirthDate } from "@/lib/birth-date";
 import {
   dbDeleteRecordById,
   dbDeleteRecordsUnderHouseholdId,
@@ -127,7 +128,6 @@ export const saveRecord = async (
   values: z.infer<typeof RecordSchema>
 ): Promise<{ success?: string; record?: Record; error?: string; data?: any; db_error?: string; code: number }> => {
   const validatedFields = RecordSchema.safeParse(values);
-  console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
   const { firstName, lastName, dob, gender, telephone, householdId, hispanic, hispanicOther, race, raceOther, otherStay } = validatedFields.data;
@@ -135,16 +135,21 @@ export const saveRecord = async (
   const authUser: AuthUser | null = await getAuthUser();
   if (!authUser) return { error: "your session expired. please log in", code: 401 };
 
-  const result1 = await dbGetUsersByHouseholdId(householdId);
-  console.log(result1);
-  const user: User | undefined = result1.users?.find((u) => u.id == parseInt(authUser.id as string));
-  console.log(user);
-  if (!user && authUser.role != "ADMIN") return { error: "You don't have permission to save record under someone's household.", code: 401 };
+  if (authUser.role != "ADMIN") {
+    const result1 = await dbGetUsersByHouseholdId(householdId);
+    const user: User | undefined = result1.users?.find((u) => u.id == parseInt(authUser.id as string));
+    if (!user) return { error: "You don't have permission to save record under someone's household.", code: 401 };
+  } else {
+    const result2 = await dbGetHouseholdById(householdId);
+    if (!result2.household) return { error: `Household by id '${householdId}' doesn't exist.`, code: 404 };
+  }
 
+  const birthDate = parseBirthDate(dob);
+  if (!birthDate) return { error: "Enter a valid date of birth.", code: 403 };
   const { record, db_error } = await dbSaveRecord({
     firstName,
     lastName,
-    dob: new Date(dob),
+    dob: birthDate,
     gender,
     telephone: telephone || null,
     householdId,
@@ -177,7 +182,6 @@ export const updateRecord = async (
   values: z.infer<typeof UpdateRecordSchema>
 ): Promise<{ success?: string; record?: Record; error?: string; data?: any; db_error?: string; code: number }> => {
   const validatedFields = UpdateRecordSchema.safeParse(values);
-  console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
   const { id, firstName, lastName, dob, gender, telephone, householdId, hispanic, hispanicOther, race, raceOther, otherStay } = validatedFields.data;
@@ -192,11 +196,13 @@ export const updateRecord = async (
   const result2 = await dbGetHouseholdById(householdId);
   if (!result2.household) return { error: `No household found by householdId '${householdId}'.`, code: 404 };
 
+  const birthDate = parseBirthDate(dob);
+  if (!birthDate) return { error: "Enter a valid date of birth.", code: 403 };
   const { record, db_error } = await dbUpdateRecord({
     id,
     firstName,
     lastName,
-    dob: new Date(dob),
+    dob: birthDate,
     gender,
     telephone: telephone || null,
     householdId,
@@ -238,7 +244,6 @@ export const deleteRecordById = async (
   // if record in under user's household or user is admin then record is allowed to be deleted
   const { record, db_error } = await dbDeleteRecordById(recordId);
   if (!record || db_error) return { error: "Failed to delete record.", db_error, code: 500 };
-  console.log(record);
 
   return { success: "Successfully deleted record.", code: 201 };
 };
@@ -450,7 +455,6 @@ export const saveRecordWithRelationship = async (
   values: z.infer<typeof RecordWithRelationshipSchema>
 ): Promise<{ success?: string; recordWithRelationship?: RecordWithRelationship; error?: string; data?: any; db_error?: string; code: number }> => {
   const validatedFields = RecordWithRelationshipSchema.safeParse(values);
-  console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
   const { userId, relationship, firstName, lastName, dob, gender, telephone, hispanic, hispanicOther, race, raceOther, otherStay } =
@@ -466,10 +470,12 @@ export const saveRecordWithRelationship = async (
   if (relationship == "SELF" && result2.relatives?.find((r) => r.relationship == "SELF"))
     return { error: "You already have SELF record.", code: 403 };
 
+  const birthDate = parseBirthDate(dob);
+  if (!birthDate) return { error: "Enter a valid date of birth.", code: 403 };
   const { record, db_error } = await dbSaveRecord({
     firstName,
     lastName,
-    dob: new Date(dob),
+    dob: birthDate,
     gender,
     telephone: telephone || null,
     householdId: result1.household.id,
@@ -479,8 +485,6 @@ export const saveRecordWithRelationship = async (
     raceOther: raceOther && raceOther.length > 0 ? raceOther : null,
     otherStay,
   });
-  console.log(record);
-  console.log(db_error);
   if (!record || db_error) return { error: "Failed to save new record.", db_error, code: 500 };
 
   const result3 = await dbSaveRelative({
@@ -515,7 +519,6 @@ export const updateRecordWithRelationship = async (
   values: z.infer<typeof UpdateRecordWithRelationshipSchema>
 ): Promise<{ success?: string; recordWithRelationship?: RecordWithRelationship; error?: string; data?: any; db_error?: string; code: number }> => {
   const validatedFields = UpdateRecordWithRelationshipSchema.safeParse(values);
-  console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
   const { id, userId, relationship, firstName, lastName, dob, gender, telephone, hispanic, hispanicOther, race, raceOther, otherStay } =
@@ -532,11 +535,13 @@ export const updateRecordWithRelationship = async (
   if (relative?.relationship != "SELF" && relationship == "SELF" && result2.relatives?.find((r) => r.relationship == "SELF"))
     return { error: "You already have SELF record.", code: 403 };
 
+  const birthDate = parseBirthDate(dob);
+  if (!birthDate) return { error: "Enter a valid date of birth.", code: 403 };
   const { record, db_error } = await dbUpdateRecord({
     id,
     firstName,
     lastName,
-    dob: new Date(dob),
+    dob: birthDate,
     gender,
     telephone: telephone || null,
     householdId: result1.household.id,

@@ -1,10 +1,10 @@
+import { apiCookie } from "@/lib/api-token";
 // /api/auth/logout
 
 import { signOut } from "@/auth";
 import { AuthError } from "next-auth";
 import { NextResponse, NextRequest } from "next/server";
 
-const API_TOKEN_COOKIE_NAME = "api_access_token";
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     throw error;
   }
   const response = NextResponse.json({ success: "Successful log out." }, { status: 200 });
-  response.cookies.set(API_TOKEN_COOKIE_NAME, "", {
+  response.cookies.set(apiCookie, "", {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

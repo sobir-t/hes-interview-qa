@@ -9,7 +9,7 @@ import {
   MenuItem,
   MenuItems,
 } from '@headlessui/react';
-import { Bars3Icon, BellIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline';
 import { signOut } from 'next-auth/react';
 import Image from 'next/image';
 
@@ -53,7 +53,7 @@ export default function Navbar({ authUser }: { authUser: AuthUser | null }) {
       rel: 'noopener noreferrer',
     },
     {
-      name: 'PGAdmin',
+      name: 'pgAdmin',
       href: 'http://localhost:5050',
       current: false,
       target: '_blank',
@@ -64,35 +64,13 @@ export default function Navbar({ authUser }: { authUser: AuthUser | null }) {
   let profile: ProfileProps;
 
   if (authUser) {
-    if (authUser.role == 'ADMIN')
-      navigation = [
-        {
-          name: 'Dashboard',
-          href: '/dashboard',
-          current: pathname == '/dashboard',
-        },
-        { name: 'Records', href: '/records', current: pathname == '/records' },
-        ...navigation,
-      ];
-    else
-      navigation = [
-        {
-          name: 'Dashboard',
-          href: '/dashboard',
-          current: pathname == '/dashboard',
-        },
-        ...navigation,
-      ];
+    navigation.unshift({ name: 'Dashboard', href: '/dashboard', current: pathname === '/dashboard' });
     profile = {
       src: authUser.image || '/account.svg',
       menuItems: [
         {
-          text: 'You profile',
+          text: 'Your profile',
           href: '/profile',
-        },
-        {
-          text: 'Settings',
-          href: '#',
         },
         {
           text: 'Sign out',
@@ -183,15 +161,7 @@ export default function Navbar({ authUser }: { authUser: AuthUser | null }) {
                 </div>
               </div>
               <div className='absolute inset-y-0 right-0 flex items-center pr-2 sm:static sm:inset-auto sm:ml-6 sm:pr-0'>
-                <button
-                  type='button'
-                  className='notification-button relative rounded-full bg-gray-800 p-1 text-gray-400 hover:text-white focus:outline-hidden focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-gray-800'
-                  data-testid='notification-bell'
-                >
-                  <span className='absolute -inset-1.5' />
-                  <span className='sr-only'>View notifications</span>
-                  <BellIcon className='h-6 w-6' aria-hidden='true' />
-                </button>
+
 
                 {/* Profile dropdown */}
                 <Menu as='div' className='relative ml-3'>
@@ -228,8 +198,11 @@ export default function Navbar({ authUser }: { authUser: AuthUser | null }) {
                               focus ? 'bg-gray-100' : '',
                               'block px-4 py-2 text-sm text-gray-700',
                             )}
-                            onClick={() => {
-                              if (item.onclick) item.onclick();
+                            onClick={(event) => {
+                              if (item.onclick) {
+                                event.preventDefault();
+                                item.onclick();
+                              }
                             }}
                           >
                             {item.text}

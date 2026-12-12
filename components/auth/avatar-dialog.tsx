@@ -21,12 +21,11 @@ export function AvatarDialog({ setAvatar, isDialogOpen, setDialogOpen }: AvatarD
               <div className="flex p-2" key={i}>
                 <Avatar
                   onClick={() => {
-                    console.log(a);
                     setAvatar(a);
                     setDialogOpen(false);
                   }}
                 >
-                  <AvatarImage src={a} alt="@shadcn" />
+                  <AvatarImage src={a} alt={`Avatar ${i + 1}`} />
                   <AvatarFallback>CN</AvatarFallback>
                 </Avatar>
               </div>

@@ -1,25 +1,14 @@
 import { auth } from '@/auth';
-import { getToken } from 'next-auth/jwt';
+import { readApiToken } from '@/lib/api-token';
 import { NextRequest, NextResponse } from 'next/server';
 
-const SWAGGER_BEARER_SALT = 'swagger-bearer';
-const API_TOKEN_COOKIE_NAME = 'api_access_token';
 
 export async function GET(request: NextRequest) {
   const session = await auth();
 
-  const headerToken = await getToken({
-    req: request,
-    secret: process.env.AUTH_SECRET,
-    salt: SWAGGER_BEARER_SALT,
-  });
-
-  const cookieToken = await getToken({
-    req: request,
-    secret: process.env.AUTH_SECRET,
-    salt: SWAGGER_BEARER_SALT,
-    cookieName: API_TOKEN_COOKIE_NAME,
-  });
+  const api = await readApiToken(request.headers);
+  const headerToken = api?.source === 'bearer-header' ? api.token : null;
+  const cookieToken = api?.source === 'api-cookie' ? api.token : null;
 
   const source = session?.user
     ? 'session'

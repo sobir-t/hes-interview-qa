@@ -218,8 +218,8 @@ export const UpdateRecordSchema = z.object({
   id: z.number({ required_error: "id is required." }).min(1, {
     message: "minimum 1 digit required.",
   }),
-  firstName: z.string({ required_error: "First Name is required." }).regex(/^[a-zA-Z0-9]$/, { message: "Only alphabets and digits are allowed." }),
-  lastName: z.string({ required_error: "Last Name is required." }).regex(/^[a-zA-Z0-9]$/, { message: "Only alphabets and digits are allowed." }),
+  firstName: z.string({ required_error: "First Name is required." }).regex(/^[a-zA-Z0-9']*$/, { message: "Only alphabets and digits are allowed." }),
+  lastName: z.string({ required_error: "Last Name is required." }).regex(/^[a-zA-Z0-9']*$/, { message: "Only alphabets and digits are allowed." }),
   // dob: z.date({ invalid_type_error: "Date has to be in YYYY-MM-DD format.", required_error: "Date of Birth is required." }),
   dob: z.string().regex(/^(0?[1-9]|1[012])[\/\-](0?[1-9]|[12][0-9]|3[01])[\/\-]\d{4}$/, { message: "Date has to be in MM/dd/yyyy format." }),
   gender: z.enum(GENDER),

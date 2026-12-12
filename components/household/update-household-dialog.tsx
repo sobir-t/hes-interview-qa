@@ -64,7 +64,6 @@ export default function UpdateHouseholdDialog({ authUser, household, setEditHous
     setSuccess(undefined);
     startTransition(() => {
       values.lienholderId = newLienholderId || null;
-      console.log(values);
       if (!household)
         saveHousehold(values).then((data) => {
           if (data.error) setError(data.error);
@@ -97,11 +96,11 @@ export default function UpdateHouseholdDialog({ authUser, household, setEditHous
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Update your household</DialogTitle>
+          <DialogTitle>{household ? "Update your household" : "Add your household"}</DialogTitle>
         </DialogHeader>
         <DialogDescription>Your household information will be attached to every member in your household.</DialogDescription>
         <Form {...form}>
-          <form name="register-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form name="household-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="grid grid-cols-12 gap-2">
               <FormField
                 control={form.control}
@@ -236,7 +235,7 @@ export default function UpdateHouseholdDialog({ authUser, household, setEditHous
                 <DialogClose className="w-full flex mr-5">
                   <Button
                     variant="outline"
-                    name="cancel-password-update-button btn"
+                    name="cancel-household-update-button btn"
                     type="reset"
                     className="w-full"
                     disabled={isPending}
@@ -248,8 +247,8 @@ export default function UpdateHouseholdDialog({ authUser, household, setEditHous
                     {success ? "OK" : "Cancel"}
                   </Button>
                 </DialogClose>
-                <Button variant="secondary" name="password-update-button btn" type="submit" className="w-full flex ml-5" disabled={isPending}>
-                  Update
+                <Button variant="secondary" name="household-update-button btn" type="submit" className="w-full flex ml-5" disabled={isPending}>
+                  {household ? "Update" : "Add household"}
                 </Button>
               </div>
             </DialogFooter>
