@@ -1,506 +1,2591 @@
-openapi: '3.0.3'
+openapi: 3.0.3
 info:
-  title: Census App API
-  description: REST API for the Census App — a household and record management system.
-  version: '1.0.0'
-
+  title: HES Interview QA API
+  version: 1.1.0
+  description: Use fictional data. Register, request a token, then paste accessToken into Authorize. Replace sample
+    IDs with your own. Browser sessions and API cookies are also accepted. Auth.js framework routes are excluded.
 servers:
-  - url: http://localhost:3000
-    description: Localhost
-
+- url: http://localhost:3000
 security:
-  - bearerAuth: []
-
-tags:
-  - name: Auth
-    description: Authentication endpoints
-  - name: User
-    description: User management
-  - name: Household
-    description: Household management
-  - name: Record
-    description: Record management
-  - name: Relative
-    description: Relative management
-  - name: Lienholder
-    description: Lienholder management
-
+- bearerAuth: []
+- apiCookie: []
 paths:
-  /api/health:
-    get:
-      summary: Check application liveness
-      security: []
-      responses:
-        '200': { description: Application is running }
-  /api/record/relative/user:
-    get:
-      tags: [Record]
-      summary: Get records with relatives by user ID or email
-      description: Supply an ID or email. A valid positive ID takes precedence.
-      parameters:
-        - { in: query, name: id, schema: { type: integer, minimum: 1 } }
-        - { in: query, name: email, schema: { type: string, format: email } }
-      responses:
-        '200': { description: Records with relationship information }
-        '401': { description: Authentication or access required }
-        '403': { description: Missing query parameters or access denied }
-        '404': { description: No matching resource }
-  # ── Auth ────────────────────────────────────────────────────────────────────
-  /api/auth/register:
-    post:
-      tags: [Auth]
-      summary: Register a new user
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [name, email, password]
-              properties:
-                name: { type: string, example: 'Jane Doe' }
-                email:
-                  { type: string, format: email, example: 'jane@example.com' }
-                password: { type: string, minLength: 6, example: 'secret123' }
-      responses:
-        '201': { description: User created }
-        '400': { description: Validation error }
-        '409': { description: Email already in use }
-
   /api/auth/login:
     post:
-      tags: [Auth]
-      summary: Log in with credentials
+      tags:
+      - Auth
+      summary: Start a browser session
       security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [email, password]
-              properties:
-                email: { type: string, format: email }
-                password: { type: string }
-      responses:
-        '200': { description: Authenticated }
-        '401': { description: Invalid credentials }
-
-  /api/auth/token:
-    post:
-      tags: [Auth]
-      summary: Create bearer token for API clients (Swagger)
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, password]
-              properties:
-                email: { type: string, format: email }
-                password: { type: string }
+              $ref: '#/components/schemas/Login'
+            example:
+              email: fake-jamie@example.com
+              password: Sample123!
       responses:
         '200':
-          description: Bearer token created
+          description: Start a browser session
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  accessToken: { type: string }
-                  tokenType: { type: string, example: Bearer }
-                  expiresIn: { type: integer, example: 7200 }
-        '400': { description: Invalid request payload }
-        '401': { description: Invalid credentials }
-        '500': { description: Server configuration error }
-
-  /api/auth/whoami:
-    get:
-      tags: [Auth]
-      summary: Check current authentication context (session, bearer header, or API cookie)
-      responses:
-        '200':
-          description: Authenticated context found
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  authenticated: { type: boolean, example: true }
-                  source:
+                  success:
                     type: string
-                    enum: [session, bearer-header, api-cookie]
-                  principal:
-                    type: object
-                    properties:
-                      id: { type: string, nullable: true }
-                      name: { type: string, nullable: true }
-                      email: { type: string, nullable: true }
-                  checks:
-                    type: object
-                    properties:
-                      session: { type: boolean }
-                      bearerHeader: { type: boolean }
-                      apiCookie: { type: boolean }
+                required:
+                - success
         '401':
-          description: No valid auth context found
-
+          $ref: '#/components/responses/Error401'
+        '500':
+          $ref: '#/components/responses/Error500'
   /api/auth/logout:
     post:
-      tags: [Auth]
-      summary: Log out the current session
+      tags:
+      - Auth
+      summary: Clear authentication cookies
       security: []
+      description: Clears browser cookies. Already issued bearer tokens remain valid until expiry.
       responses:
-        '200': { description: Logged out }
-
+        '200':
+          description: Clear authentication cookies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                required:
+                - success
+        '401':
+          $ref: '#/components/responses/Error401'
+        '500':
+          $ref: '#/components/responses/Error500'
   /api/auth/password:
-    patch:
-      tags: [Auth]
-      summary: Update password
+    post:
+      tags:
+      - Auth
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePassword'
+            example:
+              id: 1
+              oldPassword: Sample123!
+              newPassword: Changed123!
+      responses:
+        '201':
+          description: Change password
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                required:
+                - success
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Register a user
       security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [currentPassword, newPassword]
-              properties:
-                currentPassword: { type: string }
-                newPassword: { type: string, minLength: 6 }
+              $ref: '#/components/schemas/RegisterUser'
+            example:
+              email: fake-jamie@example.com
+              password: Sample123!
+              name: FAKE Jamie
+              image: /images/1.avif
       responses:
-        '200': { description: Password updated }
-        '400': { description: Validation error }
-        '401': { description: Incorrect current password }
-
-  # ── User ────────────────────────────────────────────────────────────────────
-  /api/user:
-    get:
-      tags: [User]
-      summary: Get user by id or email
-      parameters:
-        - in: query
-          name: id
-          schema: { type: integer }
-          description: User ID
-        - in: query
-          name: email
-          schema: { type: string, format: email }
-          description: User email
-      responses:
-        '200': { description: User found }
-        '403': { description: At least one query param required }
-        '404': { description: User not found }
-    patch:
-      tags: [User]
-      summary: Update user profile
+        '201':
+          description: Register a user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  user_id:
+                    type: integer
+                    minimum: 1
+                required:
+                - success
+                - user_id
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/auth/token:
+    post:
+      tags:
+      - Auth
+      summary: Issue a two-hour bearer token
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                id: { type: integer }
-                name: { type: string }
-                email: { type: string, format: email }
-                image: { type: string }
+              $ref: '#/components/schemas/Login'
+            example:
+              email: fake-jamie@example.com
+              password: Sample123!
       responses:
-        '200': { description: User updated }
-        '400': { description: Validation error }
-    delete:
-      tags: [User]
-      summary: Delete user by id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [id]
-              properties:
-                id: { type: integer }
-      responses:
-        '200': { description: User deleted }
-        '404': { description: User not found }
-
-  /api/user/id/{id}:
+        '200':
+          description: Issue a two-hour bearer token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  tokenType:
+                    type: string
+                    example: Bearer
+                  expiresIn:
+                    type: integer
+                    minimum: 1
+                    example: 7200
+                required:
+                - accessToken
+                - tokenType
+                - expiresIn
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/auth/whoami:
     get:
-      tags: [User]
-      summary: Get user by ID (path param)
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+      tags:
+      - Auth
+      summary: Inspect current identity
+      security: []
       responses:
-        '200': { description: User found }
-        '404': { description: Not found }
-
-  /api/user/email/{email}:
+        '200':
+          description: Inspect current identity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Identity'
+        '401':
+          description: Missing authentication or insufficient access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Identity'
+  /api/health:
     get:
-      tags: [User]
-      summary: Get user by email (path param)
-      parameters:
-        - in: path
-          name: email
-          required: true
-          schema: { type: string }
+      tags:
+      - Health
+      summary: Get health
+      security: []
       responses:
-        '200': { description: User found }
-        '404': { description: Not found }
-
-  # ── Household ───────────────────────────────────────────────────────────────
-  /api/household:
+        '200':
+          description: Get health
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                required:
+                - status
+  /api/hello:
     get:
-      tags: [Household]
-      summary: Get household by user id or email
-      parameters:
-        - in: query
-          name: id
-          schema: { type: integer }
-        - in: query
-          name: email
-          schema: { type: string, format: email }
+      tags:
+      - Hello
+      summary: Get hello
+      security: []
       responses:
-        '200': { description: Household found }
-        '403': { description: At least one query param required }
-        '404': { description: Not found }
-    put:
-      tags: [Household]
-      summary: Create a new household
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/HouseholdInput' }
-      responses:
-        '201': { description: Household created }
-        '400': { description: Validation error }
-    patch:
-      tags: [Household]
-      summary: Update an existing household
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/HouseholdInput' }
-      responses:
-        '200': { description: Household updated }
-        '400': { description: Validation error }
-
+        '301':
+          description: Get hello
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  text:
+                    type: string
+                    example: Hello
+                required:
+                - text
   /api/household/id/{id}:
     get:
-      tags: [Household]
+      tags:
+      - Household
       summary: Get household by ID
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { description: Household found }
-        '404': { description: Not found }
-
-  /api/household/user/id/{id}:
-    get:
-      tags: [Household]
-      summary: Get household by user ID
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { description: Household found }
-
-  /api/household/user/email/{email}:
-    get:
-      tags: [Household]
-      summary: Get household by user email
-      parameters:
-        - in: path
-          name: email
-          required: true
-          schema: { type: string }
-      responses:
-        '200': { description: Household found }
-
-  # ── Record ──────────────────────────────────────────────────────────────────
-  /api/record:
-    get:
-      tags: [Record]
-      summary: Get all records
-      responses:
-        '200': { description: List of records }
-    put:
-      tags: [Record]
-      summary: Create a new record
-      requestBody:
+      - name: id
+        in: path
         required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/RecordInput' }
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
       responses:
-        '201': { description: Record created }
-    patch:
-      tags: [Record]
-      summary: Update a record
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/RecordInput' }
-      responses:
-        '200': { description: Record updated }
-
-  /api/record/id/{id}:
-    get:
-      tags: [Record]
-      summary: Get record by ID
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { description: Record found }
-    delete:
-      tags: [Record]
-      summary: Delete record by ID
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { description: Record deleted }
-
-  /api/record/user/id/{id}:
-    get:
-      tags: [Record]
-      summary: Get records by user ID
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { description: Records found }
-
-  /api/record/user/email/{email}:
-    get:
-      tags: [Record]
-      summary: Get records by user email
-      parameters:
-        - in: path
-          name: email
-          required: true
-          schema: { type: string }
-      responses:
-        '200': { description: Records found }
-
-  /api/record/household/id/{id}:
-    get:
-      tags: [Record]
-      summary: Get records by household ID
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { description: Records found }
-
-  # ── Relative ────────────────────────────────────────────────────────────────
-  /api/relative:
-    get:
-      tags: [Relative]
-      summary: Get all relatives
-      responses:
-        '200': { description: List of relatives }
+        '200':
+          description: Get household by ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  household:
+                    $ref: '#/components/schemas/HouseholdResult'
+                required:
+                - success
+                - household
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/household:
     put:
-      tags: [Relative]
-      summary: Create a relative
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { type: object }
-      responses:
-        '201': { description: Relative created }
-
-  /api/relative/user/id/{id}:
-    get:
-      tags: [Relative]
-      summary: Get relatives by user ID
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
-      responses:
-        '200': { description: Relatives found }
-
-  # ── Lienholder ──────────────────────────────────────────────────────────────
-  /api/lienholder:
-    get:
-      tags: [Lienholder]
-      summary: Get all lienholders
-      responses:
-        '200': { description: List of lienholders }
-    put:
-      tags: [Lienholder]
-      summary: Create a lienholder
+      tags:
+      - Household
+      summary: Create household
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                name: { type: string }
+              $ref: '#/components/schemas/Household'
+            example:
+              userId: 1
+              homeType: HOUSE
+              ownership: OWN
+              lienholderId: null
+              address1: 128 Example Lane
+              city: Leander
+              state: TX
+              zip: '78641'
       responses:
-        '201': { description: Lienholder created }
-
+        '201':
+          description: Create household
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  household:
+                    $ref: '#/components/schemas/HouseholdResult'
+                required:
+                - success
+                - household
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    patch:
+      tags:
+      - Household
+      summary: Update household
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateHousehold'
+            example:
+              id: 1
+              homeType: HOUSE
+              ownership: OWN
+              lienholderId: null
+              address1: 128 Example Lane
+              city: Leander
+              state: TX
+              zip: '78641'
+      responses:
+        '201':
+          description: Update household
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  household:
+                    $ref: '#/components/schemas/HouseholdResult'
+                required:
+                - success
+                - household
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    get:
+      tags:
+      - Household
+      summary: Get household by user ID or email
+      description: Provide id or email. A valid positive id takes precedence.
+      parameters:
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      - name: email
+        in: query
+        required: false
+        schema:
+          type: string
+          format: email
+        example: fake-jamie@example.com
+      responses:
+        '200':
+          description: Get household by user ID or email
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  household:
+                    $ref: '#/components/schemas/HouseholdResult'
+                required:
+                - success
+                - household
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/household/user/email/{email}:
+    get:
+      tags:
+      - Household
+      summary: Get household by user email
+      parameters:
+      - name: email
+        in: path
+        required: true
+        schema:
+          type: string
+          format: email
+        example: fake-jamie@example.com
+      responses:
+        '200':
+          description: Get household by user email
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  household:
+                    $ref: '#/components/schemas/HouseholdResult'
+                required:
+                - success
+                - household
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/household/user/id/{id}:
+    get:
+      tags:
+      - Household
+      summary: Get household by user ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '200':
+          description: Get household by user ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  household:
+                    $ref: '#/components/schemas/HouseholdResult'
+                required:
+                - success
+                - household
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
   /api/lienholder/id/{id}:
     get:
-      tags: [Lienholder]
+      tags:
+      - Lienholder
       summary: Get lienholder by ID
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer }
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
       responses:
-        '200': { description: Lienholder found }
-
+        '200':
+          description: Get lienholder by ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  lienholder:
+                    $ref: '#/components/schemas/Lienholder'
+                required:
+                - success
+                - lienholder
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    delete:
+      tags:
+      - Lienholder
+      summary: Delete lienholder by ID
+      description: Administrator access required.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '201':
+          description: Delete lienholder by ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                required:
+                - success
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/lienholder:
+    get:
+      tags:
+      - Lienholder
+      summary: List lienholders
+      responses:
+        '200':
+          description: List lienholders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  lienholders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Lienholder'
+                required:
+                - success
+                - lienholders
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    put:
+      tags:
+      - Lienholder
+      summary: Create lienholder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Name'
+            example:
+              name: FAKE Jamie
+      responses:
+        '201':
+          description: Create lienholder
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  lienholder:
+                    $ref: '#/components/schemas/Lienholder'
+                required:
+                - success
+                - lienholder
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    patch:
+      tags:
+      - Lienholder
+      summary: Update lienholder
+      description: Administrator access required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Lienholder'
+            example:
+              id: 1
+              name: FAKE Jamie
+      responses:
+        '201':
+          description: Update lienholder
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  lienholder:
+                    $ref: '#/components/schemas/Lienholder'
+                required:
+                - success
+                - lienholder
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    delete:
+      tags:
+      - Lienholder
+      summary: Delete lienholder
+      description: Administrator access required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Name'
+            example:
+              name: FAKE Jamie
+      responses:
+        '201':
+          description: Delete lienholder
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                required:
+                - success
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record/household/id/{id}:
+    get:
+      tags:
+      - Record
+      summary: List records by household ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '200':
+          description: List records by household ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  records:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecordResult'
+                required:
+                - success
+                - records
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    delete:
+      tags:
+      - Record
+      summary: Delete all records by household ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '201':
+          description: Delete all records by household ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                required:
+                - success
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record/id/{id}:
+    get:
+      tags:
+      - Record
+      summary: Get record by ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '200':
+          description: Get record by ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  record:
+                    $ref: '#/components/schemas/RecordResult'
+                required:
+                - success
+                - record
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    delete:
+      tags:
+      - Record
+      summary: Delete record by ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '201':
+          description: Delete record by ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                required:
+                - success
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record/relative:
+    put:
+      tags:
+      - Record
+      summary: Create records with relationships
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordWithRelationship'
+            example:
+              userId: 1
+              relationship: SELF
+              firstName: Jamie
+              lastName: Rivera
+              dob: 08/12/1991
+              gender: FEMALE
+              telephone: '5125550134'
+              hispanic: NO_ANSWER
+              race: NO_ANSWER
+              otherStay: 'NO'
+      responses:
+        '201':
+          description: Create records with relationships
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  recordWithRelationship:
+                    $ref: '#/components/schemas/LinkedRecord'
+                required:
+                - success
+                - recordWithRelationship
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    patch:
+      tags:
+      - Record
+      summary: Update records with relationships
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRecordWithRelationship'
+            example:
+              id: 1
+              userId: 1
+              relationship: SELF
+              firstName: Jamie
+              lastName: Rivera
+              dob: 08/12/1991
+              gender: FEMALE
+              telephone: '5125550134'
+              hispanic: NO_ANSWER
+              race: NO_ANSWER
+              otherStay: 'NO'
+      responses:
+        '201':
+          description: Update records with relationships
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  recordWithRelationship:
+                    $ref: '#/components/schemas/LinkedRecord'
+                required:
+                - success
+                - recordWithRelationship
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    get:
+      tags:
+      - Record
+      summary: List records with relationships by user ID or email
+      description: Provide id or email. A valid positive id takes precedence.
+      parameters:
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      - name: email
+        in: query
+        required: false
+        schema:
+          type: string
+          format: email
+        example: fake-jamie@example.com
+      responses:
+        '200':
+          description: List records with relationships by user ID or email
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  recordsWithRelationship:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LinkedRecord'
+                required:
+                - success
+                - recordsWithRelationship
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record/relative/user/email/{email}:
+    get:
+      tags:
+      - Record
+      summary: List records with relationships by user email
+      parameters:
+      - name: email
+        in: path
+        required: true
+        schema:
+          type: string
+          format: email
+        example: fake-jamie@example.com
+      responses:
+        '200':
+          description: List records with relationships by user email
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  recordsWithRelationship:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LinkedRecord'
+                required:
+                - success
+                - recordsWithRelationship
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record/relative/user/id/{id}:
+    get:
+      tags:
+      - Record
+      summary: List records with relationships by user ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '200':
+          description: List records with relationships by user ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  recordsWithRelationship:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LinkedRecord'
+                required:
+                - success
+                - recordsWithRelationship
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record/relative/user:
+    get:
+      tags:
+      - Record
+      summary: List records with relationships by user ID or email
+      description: Provide id or email. A valid positive id takes precedence.
+      parameters:
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      - name: email
+        in: query
+        required: false
+        schema:
+          type: string
+          format: email
+        example: fake-jamie@example.com
+      responses:
+        '200':
+          description: List records with relationships by user ID or email
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  recordsWithRelationship:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LinkedRecord'
+                required:
+                - success
+                - recordsWithRelationship
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record:
+    put:
+      tags:
+      - Record
+      summary: Create record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Record'
+            example:
+              firstName: Jamie
+              lastName: Rivera
+              dob: 08/12/1991
+              gender: FEMALE
+              telephone: '5125550134'
+              householdId: 1
+              hispanic: NO_ANSWER
+              race: NO_ANSWER
+              otherStay: 'NO'
+      responses:
+        '201':
+          description: Create record
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  record:
+                    $ref: '#/components/schemas/RecordResult'
+                required:
+                - success
+                - record
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    patch:
+      tags:
+      - Record
+      summary: Update record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRecord'
+            example:
+              id: 1
+              firstName: Jamie
+              lastName: Rivera
+              dob: 08/12/1991
+              gender: FEMALE
+              telephone: '5125550134'
+              householdId: 1
+              hispanic: NO_ANSWER
+              race: NO_ANSWER
+              otherStay: 'NO'
+      responses:
+        '201':
+          description: Update record
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  record:
+                    $ref: '#/components/schemas/RecordResult'
+                required:
+                - success
+                - record
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record/user/email/{email}:
+    get:
+      tags:
+      - Record
+      summary: List records by user email
+      parameters:
+      - name: email
+        in: path
+        required: true
+        schema:
+          type: string
+          format: email
+        example: fake-jamie@example.com
+      responses:
+        '200':
+          description: List records by user email
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  records:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecordResult'
+                required:
+                - success
+                - records
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record/user/id/{id}:
+    get:
+      tags:
+      - Record
+      summary: List records by user ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '200':
+          description: List records by user ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  records:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecordResult'
+                required:
+                - success
+                - records
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/record/user:
+    get:
+      tags:
+      - Record
+      summary: List records by user ID or email
+      description: Provide id or email. A valid positive id takes precedence.
+      parameters:
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      - name: email
+        in: query
+        required: false
+        schema:
+          type: string
+          format: email
+        example: fake-jamie@example.com
+      responses:
+        '200':
+          description: List records by user ID or email
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  records:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecordResult'
+                required:
+                - success
+                - records
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/relative:
+    put:
+      tags:
+      - Relative
+      summary: Create relative
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Relationship'
+            example:
+              userId: 1
+              relationship: SELF
+              recordId: 1
+      responses:
+        '201':
+          description: Create relative
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  relative:
+                    $ref: '#/components/schemas/Relative'
+                required:
+                - success
+                - relative
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    patch:
+      tags:
+      - Relative
+      summary: Update relative
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Relative'
+            example:
+              id: 1
+              userId: 1
+              relationship: SELF
+              recordId: 1
+      responses:
+        '201':
+          description: Update relative
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  relative:
+                    $ref: '#/components/schemas/Relative'
+                required:
+                - success
+                - relative
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/relative/user/id/{id}:
+    get:
+      tags:
+      - Relative
+      summary: List relatives by user ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '200':
+          description: List relatives by user ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  relatives:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Relative'
+                required:
+                - success
+                - relatives
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/user/email/{email}:
+    get:
+      tags:
+      - User
+      summary: Get user by email
+      parameters:
+      - name: email
+        in: path
+        required: true
+        schema:
+          type: string
+          format: email
+        example: fake-jamie@example.com
+      responses:
+        '200':
+          description: Get user by email
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/UserProfile'
+                required:
+                - success
+                - user
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/user/id/{id}:
+    get:
+      tags:
+      - User
+      summary: Get user by ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      responses:
+        '200':
+          description: Get user by ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/UserProfile'
+                required:
+                - success
+                - user
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/user:
+    patch:
+      tags:
+      - User
+      summary: Update user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUser'
+            example:
+              id: 1
+              email: fake-jamie@example.com
+              name: FAKE Jamie
+              image: /images/1.avif
+      responses:
+        '201':
+          description: Update user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/UserProfile'
+                required:
+                - success
+                - user
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    delete:
+      tags:
+      - User
+      summary: Delete user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Id'
+            example:
+              id: 1
+      responses:
+        '201':
+          description: Delete user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                required:
+                - success
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    get:
+      tags:
+      - User
+      summary: Get user by ID or email
+      description: Provide id or email. A valid positive id takes precedence.
+      parameters:
+      - name: id
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+      - name: email
+        in: query
+        required: false
+        schema:
+          type: string
+          format: email
+        example: fake-jamie@example.com
+      responses:
+        '200':
+          description: Get user by ID or email
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/UserProfile'
+                required:
+                - success
+                - user
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT
-
+    apiCookie:
+      type: apiKey
+      in: cookie
+      name: api_access_token
   schemas:
-    HouseholdInput:
+    Login:
       type: object
       properties:
-        id: { type: integer }
-        userId: { type: integer }
-        address: { type: string }
-        city: { type: string }
-        state: { type: string }
-        zip: { type: string }
-        lienholderId: { type: integer }
-
-    RecordInput:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          maxLength: 20
+      required:
+      - email
+      - password
+      additionalProperties: false
+    RegisterUser:
       type: object
       properties:
-        id: { type: integer }
-        householdId: { type: integer }
-        description: { type: string }
-        amount: { type: number }
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+          maxLength: 20
+        name:
+          type: string
+          minLength: 1
+        image:
+          type: string
+      required:
+      - email
+      - password
+      - name
+      - image
+      additionalProperties: false
+    UpdateUser:
+      type: object
+      properties:
+        id:
+          type: number
+          minimum: 1
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+          minLength: 1
+        image:
+          type: string
+        role:
+          type: string
+          enum:
+          - USER
+          - ADMIN
+        householdId:
+          type: number
+      required:
+      - id
+      - email
+      additionalProperties: false
+    UpdatePassword:
+      type: object
+      properties:
+        id:
+          type: number
+          minimum: 1
+        oldPassword:
+          type: string
+          minLength: 6
+          maxLength: 20
+          description: Required when changing your own password as a regular user.
+        newPassword:
+          type: string
+          minLength: 6
+          maxLength: 20
+      required:
+      - id
+      - newPassword
+      additionalProperties: false
+    Household:
+      type: object
+      properties:
+        userId:
+          type: number
+          minimum: 1
+        homeType:
+          type: string
+          enum:
+          - HOUSE
+          - APARTMENT
+          - MOBILE_HOME
+          - SHELTER
+        ownership:
+          type: string
+          enum:
+          - MORTGAGE
+          - OWN
+          - RENT
+          - FREE_LIVING
+        lienholderId:
+          type: number
+          nullable: true
+        address1:
+          type: string
+        address2:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+          enum:
+          - AL
+          - AK
+          - AZ
+          - AR
+          - CA
+          - CO
+          - CT
+          - DE
+          - DC
+          - FL
+          - GA
+          - HI
+          - ID
+          - IL
+          - IN
+          - IA
+          - KS
+          - KY
+          - LA
+          - ME
+          - MD
+          - MA
+          - MI
+          - MN
+          - MS
+          - MO
+          - MT
+          - NE
+          - NV
+          - NH
+          - NJ
+          - NM
+          - NY
+          - NC
+          - ND
+          - OH
+          - OK
+          - OR
+          - PA
+          - RI
+          - SC
+          - SD
+          - TN
+          - TX
+          - UT
+          - VT
+          - VA
+          - WA
+          - WV
+          - WI
+          - WY
+        zip:
+          type: string
+          pattern: ^\d{5}$
+      required:
+      - userId
+      - homeType
+      - ownership
+      - lienholderId
+      - address1
+      - city
+      - state
+      - zip
+      additionalProperties: false
+    UpdateHousehold:
+      type: object
+      properties:
+        id:
+          type: number
+          minimum: 1
+        homeType:
+          type: string
+          enum:
+          - HOUSE
+          - APARTMENT
+          - MOBILE_HOME
+          - SHELTER
+        ownership:
+          type: string
+          enum:
+          - MORTGAGE
+          - OWN
+          - RENT
+          - FREE_LIVING
+        lienholderId:
+          type: number
+          nullable: true
+        address1:
+          type: string
+        address2:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+          enum:
+          - AL
+          - AK
+          - AZ
+          - AR
+          - CA
+          - CO
+          - CT
+          - DE
+          - DC
+          - FL
+          - GA
+          - HI
+          - ID
+          - IL
+          - IN
+          - IA
+          - KS
+          - KY
+          - LA
+          - ME
+          - MD
+          - MA
+          - MI
+          - MN
+          - MS
+          - MO
+          - MT
+          - NE
+          - NV
+          - NH
+          - NJ
+          - NM
+          - NY
+          - NC
+          - ND
+          - OH
+          - OK
+          - OR
+          - PA
+          - RI
+          - SC
+          - SD
+          - TN
+          - TX
+          - UT
+          - VT
+          - VA
+          - WA
+          - WV
+          - WI
+          - WY
+        zip:
+          type: string
+          pattern: ^\d{5}$
+      required:
+      - id
+      - homeType
+      - ownership
+      - lienholderId
+      - address1
+      - city
+      - state
+      - zip
+      additionalProperties: false
+    Record:
+      type: object
+      properties:
+        firstName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        lastName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        dob:
+          type: string
+          pattern: ^(0?[1-9]|1[012])[\/\-](0?[1-9]|[12][0-9]|3[01])[\/\-]\d{4}$
+        gender:
+          type: string
+          enum:
+          - MALE
+          - FEMALE
+        telephone:
+          type: string
+          pattern: ^(\d{5,10})?$
+        householdId:
+          type: number
+        hispanic:
+          type: string
+          enum:
+          - 'NO'
+          - MEXICAN
+          - PUERTO_RICAN
+          - CUBAN
+          - OTHER
+          - NO_ANSWER
+        hispanicOther:
+          type: string
+        race:
+          type: string
+          enum:
+          - WHITE
+          - BLACK
+          - CHINESE
+          - FILIPINO
+          - ASIAN_INDIAN
+          - VIETNAMESE
+          - KOREAN
+          - JAPANESE
+          - OTHER_ASIAN
+          - NATIVE_HAWAIIAN
+          - SAMOAN
+          - CHAMORRO
+          - OTHER_PACIFIC
+          - OTHER
+          - NO_ANSWER
+        raceOther:
+          type: string
+        otherStay:
+          type: string
+          enum:
+          - 'NO'
+          - COLLEGE
+          - MILITARY_ASSIGNMENT
+          - JOB_OR_BUSINESS
+          - NURSING_HOME
+          - WITH_PARENT_OR_OTHER_RELATIVE
+          - SEASONAL_OR_SECOND_RESIDENT
+          - JAIL_OR_PRISON
+          - OTHER
+      required:
+      - firstName
+      - lastName
+      - dob
+      - gender
+      - householdId
+      - hispanic
+      - race
+      - otherStay
+      additionalProperties: false
+    UpdateRecord:
+      type: object
+      properties:
+        id:
+          type: number
+          minimum: 1
+        firstName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        lastName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        dob:
+          type: string
+          pattern: ^(0?[1-9]|1[012])[\/\-](0?[1-9]|[12][0-9]|3[01])[\/\-]\d{4}$
+        gender:
+          type: string
+          enum:
+          - MALE
+          - FEMALE
+        telephone:
+          type: string
+          pattern: ^(\d{5,10})?$
+        householdId:
+          type: number
+        hispanic:
+          type: string
+          enum:
+          - 'NO'
+          - MEXICAN
+          - PUERTO_RICAN
+          - CUBAN
+          - OTHER
+          - NO_ANSWER
+        hispanicOther:
+          type: string
+        race:
+          type: string
+          enum:
+          - WHITE
+          - BLACK
+          - CHINESE
+          - FILIPINO
+          - ASIAN_INDIAN
+          - VIETNAMESE
+          - KOREAN
+          - JAPANESE
+          - OTHER_ASIAN
+          - NATIVE_HAWAIIAN
+          - SAMOAN
+          - CHAMORRO
+          - OTHER_PACIFIC
+          - OTHER
+          - NO_ANSWER
+        raceOther:
+          type: string
+        otherStay:
+          type: string
+          enum:
+          - 'NO'
+          - COLLEGE
+          - MILITARY_ASSIGNMENT
+          - JOB_OR_BUSINESS
+          - NURSING_HOME
+          - WITH_PARENT_OR_OTHER_RELATIVE
+          - SEASONAL_OR_SECOND_RESIDENT
+          - JAIL_OR_PRISON
+          - OTHER
+      required:
+      - id
+      - firstName
+      - lastName
+      - dob
+      - gender
+      - householdId
+      - hispanic
+      - race
+      - otherStay
+      additionalProperties: false
+    RecordWithRelationship:
+      type: object
+      properties:
+        userId:
+          type: number
+        relationship:
+          type: string
+          enum:
+          - SELF
+          - SPOUSE
+          - PARTNER
+          - BIOLOGICAL_CHILD
+          - ADOPTED_CHILD
+          - STEP_CHILD
+          - COSINE
+          - PARENT
+          - GRANDCHILD
+          - GRANDPARENT
+          - OTHER_RELATIVE
+          - OTHER_NON_RELATIVE
+          - ROOMMATE_HOUSEMATE
+        firstName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        lastName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        dob:
+          type: string
+          pattern: ^(0?[1-9]|1[012])[\/\-](0?[1-9]|[12][0-9]|3[01])[\/\-]\d{4}$
+        gender:
+          type: string
+          enum:
+          - MALE
+          - FEMALE
+        telephone:
+          type: string
+          pattern: ^(\d{5,10})?$
+        hispanic:
+          type: string
+          enum:
+          - 'NO'
+          - MEXICAN
+          - PUERTO_RICAN
+          - CUBAN
+          - OTHER
+          - NO_ANSWER
+        hispanicOther:
+          type: string
+        race:
+          type: string
+          enum:
+          - WHITE
+          - BLACK
+          - CHINESE
+          - FILIPINO
+          - ASIAN_INDIAN
+          - VIETNAMESE
+          - KOREAN
+          - JAPANESE
+          - OTHER_ASIAN
+          - NATIVE_HAWAIIAN
+          - SAMOAN
+          - CHAMORRO
+          - OTHER_PACIFIC
+          - OTHER
+          - NO_ANSWER
+        raceOther:
+          type: string
+        otherStay:
+          type: string
+          enum:
+          - 'NO'
+          - COLLEGE
+          - MILITARY_ASSIGNMENT
+          - JOB_OR_BUSINESS
+          - NURSING_HOME
+          - WITH_PARENT_OR_OTHER_RELATIVE
+          - SEASONAL_OR_SECOND_RESIDENT
+          - JAIL_OR_PRISON
+          - OTHER
+      required:
+      - userId
+      - relationship
+      - firstName
+      - lastName
+      - dob
+      - gender
+      - hispanic
+      - race
+      - otherStay
+      additionalProperties: false
+    UpdateRecordWithRelationship:
+      type: object
+      properties:
+        id:
+          type: number
+          minimum: 1
+        userId:
+          type: number
+        relationship:
+          type: string
+          enum:
+          - SELF
+          - SPOUSE
+          - PARTNER
+          - BIOLOGICAL_CHILD
+          - ADOPTED_CHILD
+          - STEP_CHILD
+          - COSINE
+          - PARENT
+          - GRANDCHILD
+          - GRANDPARENT
+          - OTHER_RELATIVE
+          - OTHER_NON_RELATIVE
+          - ROOMMATE_HOUSEMATE
+        firstName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        lastName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        dob:
+          type: string
+          pattern: ^(0?[1-9]|1[012])[\/\-](0?[1-9]|[12][0-9]|3[01])[\/\-]\d{4}$
+        gender:
+          type: string
+          enum:
+          - MALE
+          - FEMALE
+        telephone:
+          type: string
+          pattern: ^(\d{5,10})?$
+        hispanic:
+          type: string
+          enum:
+          - 'NO'
+          - MEXICAN
+          - PUERTO_RICAN
+          - CUBAN
+          - OTHER
+          - NO_ANSWER
+        hispanicOther:
+          type: string
+        race:
+          type: string
+          enum:
+          - WHITE
+          - BLACK
+          - CHINESE
+          - FILIPINO
+          - ASIAN_INDIAN
+          - VIETNAMESE
+          - KOREAN
+          - JAPANESE
+          - OTHER_ASIAN
+          - NATIVE_HAWAIIAN
+          - SAMOAN
+          - CHAMORRO
+          - OTHER_PACIFIC
+          - OTHER
+          - NO_ANSWER
+        raceOther:
+          type: string
+        otherStay:
+          type: string
+          enum:
+          - 'NO'
+          - COLLEGE
+          - MILITARY_ASSIGNMENT
+          - JOB_OR_BUSINESS
+          - NURSING_HOME
+          - WITH_PARENT_OR_OTHER_RELATIVE
+          - SEASONAL_OR_SECOND_RESIDENT
+          - JAIL_OR_PRISON
+          - OTHER
+      required:
+      - id
+      - userId
+      - relationship
+      - firstName
+      - lastName
+      - dob
+      - gender
+      - hispanic
+      - race
+      - otherStay
+      additionalProperties: false
+    Id:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+      required:
+      - id
+    Name:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+      - name
+    Lienholder:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+      required:
+      - id
+      - name
+    Relationship:
+      type: object
+      properties:
+        userId:
+          type: integer
+          minimum: 1
+        relationship:
+          type: string
+          enum:
+          - SELF
+          - SPOUSE
+          - PARTNER
+          - BIOLOGICAL_CHILD
+          - ADOPTED_CHILD
+          - STEP_CHILD
+          - COSINE
+          - PARENT
+          - GRANDCHILD
+          - GRANDPARENT
+          - OTHER_RELATIVE
+          - OTHER_NON_RELATIVE
+          - ROOMMATE_HOUSEMATE
+        recordId:
+          type: integer
+          minimum: 1
+      required:
+      - userId
+      - relationship
+      - recordId
+    Relative:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        userId:
+          type: integer
+          minimum: 1
+        relationship:
+          type: string
+          enum:
+          - SELF
+          - SPOUSE
+          - PARTNER
+          - BIOLOGICAL_CHILD
+          - ADOPTED_CHILD
+          - STEP_CHILD
+          - COSINE
+          - PARENT
+          - GRANDCHILD
+          - GRANDPARENT
+          - OTHER_RELATIVE
+          - OTHER_NON_RELATIVE
+          - ROOMMATE_HOUSEMATE
+        recordId:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - userId
+      - relationship
+      - recordId
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        email:
+          type: string
+        name:
+          type: string
+        image:
+          type: string
+        role:
+          type: string
+        householdId:
+          type: integer
+          minimum: 1
+          nullable: true
+        isTwoFactorEnabled:
+          type: boolean
+      required:
+      - id
+      - email
+      - name
+      - image
+      - role
+      - householdId
+      - isTwoFactorEnabled
+    HouseholdResult:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        homeType:
+          type: string
+          enum:
+          - HOUSE
+          - APARTMENT
+          - MOBILE_HOME
+          - SHELTER
+        ownership:
+          type: string
+          enum:
+          - MORTGAGE
+          - OWN
+          - RENT
+          - FREE_LIVING
+        lienholderId:
+          type: number
+          nullable: true
+        address1:
+          type: string
+        address2:
+          type: string
+          nullable: true
+        city:
+          type: string
+        state:
+          type: string
+          enum:
+          - AL
+          - AK
+          - AZ
+          - AR
+          - CA
+          - CO
+          - CT
+          - DE
+          - DC
+          - FL
+          - GA
+          - HI
+          - ID
+          - IL
+          - IN
+          - IA
+          - KS
+          - KY
+          - LA
+          - ME
+          - MD
+          - MA
+          - MI
+          - MN
+          - MS
+          - MO
+          - MT
+          - NE
+          - NV
+          - NH
+          - NJ
+          - NM
+          - NY
+          - NC
+          - ND
+          - OH
+          - OK
+          - OR
+          - PA
+          - RI
+          - SC
+          - SD
+          - TN
+          - TX
+          - UT
+          - VT
+          - VA
+          - WA
+          - WV
+          - WI
+          - WY
+        zip:
+          type: string
+          pattern: ^\d{5}$
+      required:
+      - id
+      - homeType
+      - ownership
+      - lienholderId
+      - address1
+      - address2
+      - city
+      - state
+      - zip
+    RecordResult:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        firstName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        lastName:
+          type: string
+          pattern: ^[a-zA-Z0-9']*$
+        dob:
+          type: string
+          format: date-time
+        gender:
+          type: string
+          enum:
+          - MALE
+          - FEMALE
+        telephone:
+          type: string
+          nullable: true
+        householdId:
+          type: number
+        hispanic:
+          type: string
+          enum:
+          - 'NO'
+          - MEXICAN
+          - PUERTO_RICAN
+          - CUBAN
+          - OTHER
+          - NO_ANSWER
+        hispanicOther:
+          type: string
+          nullable: true
+        race:
+          type: string
+          enum:
+          - WHITE
+          - BLACK
+          - CHINESE
+          - FILIPINO
+          - ASIAN_INDIAN
+          - VIETNAMESE
+          - KOREAN
+          - JAPANESE
+          - OTHER_ASIAN
+          - NATIVE_HAWAIIAN
+          - SAMOAN
+          - CHAMORRO
+          - OTHER_PACIFIC
+          - OTHER
+          - NO_ANSWER
+        raceOther:
+          type: string
+          nullable: true
+        otherStay:
+          type: string
+          enum:
+          - 'NO'
+          - COLLEGE
+          - MILITARY_ASSIGNMENT
+          - JOB_OR_BUSINESS
+          - NURSING_HOME
+          - WITH_PARENT_OR_OTHER_RELATIVE
+          - SEASONAL_OR_SECOND_RESIDENT
+          - JAIL_OR_PRISON
+          - OTHER
+      required:
+      - id
+      - firstName
+      - lastName
+      - dob
+      - gender
+      - telephone
+      - householdId
+      - hispanic
+      - hispanicOther
+      - race
+      - raceOther
+      - otherStay
+    LinkedRecord:
+      type: object
+      properties:
+        record:
+          $ref: '#/components/schemas/RecordResult'
+        relative:
+          $ref: '#/components/schemas/Relative'
+      required:
+      - record
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        db_error:
+          type: string
+        data:
+          type: array
+          items:
+            type: object
+    Identity:
+      type: object
+      properties:
+        authenticated:
+          type: boolean
+        source:
+          type: string
+          nullable: true
+        principal:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              nullable: true
+            name:
+              type: string
+              nullable: true
+            email:
+              type: string
+              nullable: true
+        checks:
+          type: object
+          properties:
+            session:
+              type: boolean
+            bearerHeader:
+              type: boolean
+            apiCookie:
+              type: boolean
+          required:
+          - session
+          - bearerHeader
+          - apiCookie
+      required:
+      - authenticated
+      - source
+      - principal
+      - checks
+  responses:
+    Error401:
+      description: Missing authentication or insufficient access
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error500:
+      description: Operation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error403:
+      description: Invalid input or forbidden action
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error404:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error400:
+      description: Malformed credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

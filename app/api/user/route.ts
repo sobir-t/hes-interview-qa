@@ -1,13 +1,4 @@
-// /api/user
-
-import { auth } from '@/auth';
-import { deleteUserById, updateUser } from '@/actions/actionsUser';
-import { dbGetUserByEmail, dbGetUserById } from '@/data/dbUsers';
-import { getToken } from 'next-auth/jwt';
-import { NextRequest } from 'next/server';
-
-const SWAGGER_BEARER_SALT = 'swagger-bearer';
-const API_TOKEN_COOKIE_NAME = 'api_access_token';
+import { deleteUserById, updateUser, getUserByEmail, getUserById } from '@/actions/actionsUser';
 
 export async function PATCH(request: Request) {
   const { user, success, error, data, db_error, code } = await updateUser(
@@ -26,7 +17,7 @@ export async function DELETE(request: Request) {
   return Response.json({ success, error, db_error }, { status: code });
 }
 
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const id: number | undefined = searchParams.get('id')
     ? parseInt(searchParams.get('id') as string)
@@ -39,71 +30,8 @@ export async function GET(request: NextRequest) {
       { status: 403 },
     );
 
-  const session = await auth();
-  const headerToken = await getToken({
-    req: request,
-    secret: process.env.AUTH_SECRET,
-    salt: SWAGGER_BEARER_SALT,
-  });
-  const cookieToken = await getToken({
-    req: request,
-    secret: process.env.AUTH_SECRET,
-    salt: SWAGGER_BEARER_SALT,
-    cookieName: API_TOKEN_COOKIE_NAME,
-  });
-
-  const token = headerToken ?? cookieToken;
-  const authUserId = session?.user?.id
-    ? parseInt(session.user.id as string)
-    : token?.sub
-      ? parseInt(token.sub)
-      : undefined;
-  const authUserEmail = session?.user?.email ?? token?.email ?? undefined;
-
-  if (!authUserId && !authUserEmail) {
-    return Response.json(
-      { error: 'your session expired. please log in' },
-      { status: 401 },
-    );
-  }
-
-  const authDbUser = authUserId
-    ? await dbGetUserById(authUserId)
-    : authUserEmail
-      ? await dbGetUserByEmail(authUserEmail)
-      : null;
-  if (!authDbUser) {
-    return Response.json(
-      { error: 'your session expired. please log in' },
-      { status: 401 },
-    );
-  }
-
-  const targetUser = id
-    ? await dbGetUserById(id)
-    : await dbGetUserByEmail(email as string);
-  if (!targetUser) {
-    return Response.json(
-      {
-        error: id
-          ? `No user by id '${id}' found.`
-          : `No user with email '${email}' found.`,
-      },
-      { status: 404 },
-    );
-  }
-
-  const isOwner = targetUser.id === authDbUser.id;
-  const isAdmin = authDbUser.role === 'ADMIN';
-  if (!isOwner && !isAdmin) {
-    return Response.json(
-      { error: "You don't have permission to get someone's relatives" },
-      { status: 401 },
-    );
-  }
-
-  return Response.json(
-    { success: 'User found.', user: targetUser },
-    { status: 200 },
-  );
+  const { success, user, error, code } = id
+    ? await getUserById(id)
+    : await getUserByEmail(email);
+  return Response.json({ success, user, error }, { status: code });
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { headers } from "next/headers";
+import { readApiToken } from "@/lib/api-token";
 import * as z from "zod";
 import { AuthError, Session, User } from "next-auth";
 
@@ -20,12 +22,11 @@ import { AuthUser } from "@/types/types";
  */
 export const getAuthUser = async (): Promise<AuthUser | null> => {
   const session = await auth();
-  if (!session || !session.user) return null;
-  if (session.user.id) {
-    const dbUser = await dbGetUserById(parseInt(session.user.id));
-    if (dbUser) return { ...session.user, role: dbUser.role };
-  }
-  return null;
+  const id = session?.user?.id ?? (await readApiToken(await headers()))?.token.sub;
+  if (!id || !Number.isSafeInteger(Number(id))) return null;
+  const user = await dbGetUserById(Number(id));
+  if (!user) return null;
+  return { id: String(user.id), email: user.email, name: user.name, image: user.image, role: user.role };
 };
 
 export const wait = async (seconds: number = 1): Promise<void> => {

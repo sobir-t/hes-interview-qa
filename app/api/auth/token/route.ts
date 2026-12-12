@@ -1,3 +1,4 @@
+import { apiCookie, apiSalt } from "@/lib/api-token";
 import bcrypt from 'bcryptjs';
 import { encode } from 'next-auth/jwt';
 import { NextResponse } from 'next/server';
@@ -5,8 +6,6 @@ import { NextResponse } from 'next/server';
 import { dbGetUserByEmail } from '@/data/dbUsers';
 import { LoginSchema } from '@/schemas';
 
-const SWAGGER_BEARER_SALT = 'swagger-bearer';
-const API_TOKEN_COOKIE_NAME = 'api_access_token';
 const TOKEN_MAX_AGE_SECONDS = 2 * 60 * 60;
 
 export async function POST(request: Request) {
@@ -42,7 +41,7 @@ export async function POST(request: Request) {
 
   const accessToken = await encode({
     secret,
-    salt: SWAGGER_BEARER_SALT,
+    salt: apiSalt,
     maxAge: TOKEN_MAX_AGE_SECONDS,
     token: {
       sub: String(user.id),
@@ -58,7 +57,7 @@ export async function POST(request: Request) {
     expiresIn: TOKEN_MAX_AGE_SECONDS,
   });
 
-  response.cookies.set(API_TOKEN_COOKIE_NAME, accessToken, {
+  response.cookies.set(apiCookie, accessToken, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',

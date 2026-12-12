@@ -8,40 +8,45 @@ import { User } from "@prisma/client";
 import { AuthUser, Obj } from "@/types/types";
 import { getAuthUser } from "./actionsAuth";
 
+function publicUser(user: User) {
+  const { password: _password, ...profile } = user;
+  return profile;
+}
+
 /**
  * Returns user by given id. Validate if user authorized
  */
-export const getUserById = async (userId: number | undefined): Promise<{ success?: string; user?: User; error?: string; code: number }> => {
+export const getUserById = async (userId: number | undefined): Promise<{ success?: string; user?: Omit<User, "password">; error?: string; code: number }> => {
   if (typeof userId != "number") return { error: "user id is required and must be number", code: 403 };
 
   const authUser: AuthUser | null = await getAuthUser();
   if (!authUser) return { error: "your session expired. please log in", code: 401 };
 
   if (userId != parseInt(authUser.id as string) && authUser.role != "ADMIN")
-    return { error: "You don't have permission to get someone's relatives", code: 401 };
+    return { error: "You don't have permission to view this user", code: 401 };
 
   const user = await dbGetUserById(userId);
   if (!user) return { error: `No user by id '${userId}' found.`, code: 404 };
 
-  return { success: "User found.", user, code: 200 };
+  return { success: "User found.", user: publicUser(user), code: 200 };
 };
 
 /**
  * Returns user by given email. Validate if user authorized
  */
-export const getUserByEmail = async (email: string | undefined): Promise<{ success?: string; user?: User; error?: string; code: number }> => {
+export const getUserByEmail = async (email: string | undefined): Promise<{ success?: string; user?: Omit<User, "password">; error?: string; code: number }> => {
   if (typeof email != "string" || !email.match(/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/))
     return { error: "user email is required and must be correct email format", code: 403 };
 
   const authUser: AuthUser | null = await getAuthUser();
   if (!authUser) return { error: "your session expired. please log in", code: 401 };
 
-  if (email != authUser.email && authUser.role != "ADMIN") return { error: "You don't have permission to get someone's relatives", code: 401 };
+  if (email != authUser.email && authUser.role != "ADMIN") return { error: "You don't have permission to view this user", code: 401 };
 
   const user = await dbGetUserByEmail(email);
   if (!user) return { error: `No user with email '${email}' found.`, code: 404 };
 
-  return { success: "User found.", user, code: 200 };
+  return { success: "User found.", user: publicUser(user), code: 200 };
 };
 
 /**
@@ -50,7 +55,7 @@ export const getUserByEmail = async (email: string | undefined): Promise<{ succe
  */
 export const register = async (
   values: z.infer<typeof RegisterUserSchema>
-): Promise<{ success?: string; user?: User; error?: string; data?: any; db_error?: string; code: number }> => {
+): Promise<{ success?: string; user?: Omit<User, "password">; error?: string; data?: any; db_error?: string; code: number }> => {
   const validatedFields = RegisterUserSchema.safeParse(values);
 
   console.log(JSON.stringify(validatedFields.error?.errors, null, 2));
@@ -72,7 +77,7 @@ export const register = async (
     image,
   });
 
-  if (user) return { success: "Successfully registered new user!", user, code: 201 };
+  if (user) return { success: "Successfully registered new user!", user: publicUser(user), code: 201 };
   else {
     return { error: "Failed to save new user", db_error, code: 500 };
   }
@@ -85,7 +90,7 @@ export const register = async (
  */
 export const updateUser = async (
   values: z.infer<typeof UpdateUserSchema>
-): Promise<{ success?: string; user?: User; error?: string; data?: any; db_error?: string; code: number }> => {
+): Promise<{ success?: string; user?: Omit<User, "password">; error?: string; data?: any; db_error?: string; code: number }> => {
   const validatedFields = UpdateUserSchema.safeParse(values);
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
@@ -99,9 +104,12 @@ export const updateUser = async (
 
   if (email && authUser?.email != email && (await dbGetUserByEmail(email))) return { error: "Email already in use!", code: 403 };
 
+  if (authUser.role !== "ADMIN" && (validatedFields.data.role !== undefined || validatedFields.data.householdId !== undefined))
+    return { error: "Role and household assignment require an administrator.", code: 403 };
+
   const { user, db_error } = await dbUpdateUser(validatedFields.data);
 
-  if (user) return { success: "Successfully updated user!", user, code: 201 };
+  if (user) return { success: "Successfully updated user!", user: publicUser(user), code: 201 };
   else return { error: "Failed to update user", db_error, code: 500 };
 };
 
@@ -133,7 +141,7 @@ export const deleteUserById = async (id: number | undefined): Promise<{ success?
  */
 export const updatePassword = async (
   values: z.infer<typeof UpdatePasswordSchema>
-): Promise<{ success?: string; user?: User; error?: string; data?: any; db_error?: string; code: number }> => {
+): Promise<{ success?: string; user?: Omit<User, "password">; error?: string; data?: any; db_error?: string; code: number }> => {
   const validatedFields = UpdatePasswordSchema.safeParse(values);
   if (!validatedFields.success) return { error: "Invalid fields!", data: validatedFields.error?.errors, code: 403 };
 
@@ -142,7 +150,7 @@ export const updatePassword = async (
   const authUser: AuthUser | null = await getAuthUser();
   if (!authUser) return { error: "your session expired. please log in", code: 401 };
 
-  const isAdmin: boolean = authUser.role != "ADMIN";
+  const isAdmin: boolean = authUser.role === "ADMIN";
 
   if (id != parseInt(authUser?.id as string) && !isAdmin) return { error: "You have no permission to update someone's password", code: 401 };
 
@@ -161,6 +169,6 @@ export const updatePassword = async (
     password: await bcrypt.hash(newPassword, 10),
   });
 
-  if (user) return { success: "Successfully updated password!", user, code: 201 };
+  if (user) return { success: "Successfully updated password!", user: publicUser(user), code: 201 };
   else return { error: "Failed to update password!", db_error, code: 500 };
 };
